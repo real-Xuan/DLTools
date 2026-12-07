@@ -4,7 +4,7 @@ import sys
 from typing import Any
 
 from dltools import __version__
-from dltools.audit import audit_dataset, get_audit_registry
+from dltools.audit import audit_dataset
 from dltools.utils import optional_import
 
 
@@ -114,11 +114,31 @@ def build_app() -> Any:
             typer.echo(f"dltools: --scope must be one of: {valid}.", err=True)
             raise typer.Exit(code=2)
 
+        from dltools.mcp_server import tool_list_rules
+
         typer.echo(f"{'CODE':<10} {'SCOPE':<10} {'NAME':<24} DESCRIPTION")
-        for rule in get_audit_registry().list(scope=scope):
+        for rule in tool_list_rules(scope):
             typer.echo(
-                f"{rule.code:<10} {rule.scope:<10} {rule.name:<24} {rule.description}"
+                f"{rule['code']:<10} {rule['scope']:<10} {rule['name']:<24} "
+                f"{rule['description']}"
             )
+
+    @app.command()
+    def mcp(
+        transport: str = typer.Option(
+            "stdio",
+            "--transport",
+            help="MCP transport to use.",
+        ),
+    ) -> None:
+        """Start the optional Model Context Protocol server."""
+        from dltools.mcp_server import serve_mcp
+
+        try:
+            serve_mcp(transport=transport)
+        except ImportError as exc:
+            typer.echo(f"dltools: {exc}", err=True)
+            raise typer.Exit(code=2) from exc
 
     return app
 
