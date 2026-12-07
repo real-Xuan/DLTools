@@ -5,13 +5,13 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.0a0-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.0-blue)](https://github.com/real-Xuan/DLTools)
 
 [English](README.md) | 简体中文
 
 ## 30 秒埋雷演示效果
 
-![DLPreflight 30 秒埋雷演示终端输出](docs/assets/demo-terminal.svg)
+![DLPreflight 30 秒埋雷演示终端输出](https://raw.githubusercontent.com/real-Xuan/DLTools/master/docs/assets/demo-terminal.svg)
 
 一行命令本地复现全部 5 个典型暗雷：`python examples/demo_sabotage.py`
 
@@ -40,16 +40,16 @@
 
 ```bash
 # 基础版（CLI + 数据集体检，无需 PyTorch）
-pip install "git+https://github.com/real-Xuan/DLTools.git"
+pip install dlpreflight
 
 # 开启图像解码与感知哈希（Pillow）
-pip install "dlpreflight[vision] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[vision]"
 
 # 开启 PyTorch 起飞安检与训练听诊
-pip install "dlpreflight[torch] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[torch]"
 
 # 全量安装（Vision + PyTorch + MCP Server）
-pip install "dlpreflight[all] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[all]"
 ```
 
 ## 快速上手（怎么用）
