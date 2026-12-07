@@ -1,94 +1,182 @@
 # DLTools
 
-**Preflight checks & runtime diagnostics for deep learning.**  
-*Catch dataset leakage, corrupt files, VRAM OOM, and silent training bugs BEFORE you burn GPU hours. Works with any PyTorch workflow & AI coding agents.*
+**Preflight checks & runtime diagnostics for deep learning.**
+*Catch dataset leakage, corrupt files, VRAM OOM, and silent training bugs BEFORE you burn GPU hours — zero lock-in for any PyTorch workflow, with native MCP support for AI coding agents.*
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Status](https://img.shields.io/badge/version-0.2.0a0-blue)](https://github.com/real-Xuan/DLTools)
+[[https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white]](https://www.python.org/)
+[[https://img.shields.io/badge/license-MIT-green]](https://opensource.org/licenses/MIT)
+[[https://img.shields.io/badge/version-0.2.0a0-blue]](https://github.com/real-Xuan/DLTools)
 
 English | [简体中文](README_zh.md)
 
----
-
 ## Why DLTools?
 
-Most failed deep learning runs don't fail with a stack trace — they fail silently:
+Most failed deep learning runs do not crash on step 1 — they **fail silently** hours into GPU training:
 
-- A few duplicated images leaked from `train/` into `val/`, inflating validation accuracy.
-- A zero-byte image or `NaN` column crashes epoch 12.
-- A frozen backbone or detached loss graph burns 6 hours of GPU time without learning anything.
-- Picking the wrong `batch_size` triggers OOM mid-run.
+| Silent Failure Mode | What Usually Happens | How DLTools Stops It in Seconds |
+| :--- | :--- | :--- |
+| **Train/Val Leakage** | Near-duplicate images leak across splits, inflating validation metrics until production. | `DATA002` hashes every file via streaming SHA-256 + perceptual dHash across splits. |
+| **Corrupt / Empty Files** | A 0-byte or truncated image crashes epoch 12 overnight. | `DATA001` verifies every file before training starts, with zero PyTorch dependency. |
+| **Broken Model / Frozen Layers** | Detached loss, dead ReLUs, or unused branches burn GPU hours without learning. | `MODEL001`–`MODEL003` run 1-batch overfit, $\ln C$ loss sanity, and gradient flow checks. |
+| **Mid-Run OOM & Starved GPU** | Guessing `batch_size` causes OOM; slow DataLoaders leave GPUs idle. | `MODEL004`–`MODEL005` binary-search max safe `batch_size` and measure IO vs. compute ratio. |
+| **Unstable LR & Sudden NaNs** | Training diverges to `NaN` with no clue which layer blew up. | `find_lr()` sweeps optimal LR; `with watch(model):` pinpoints the exact layer & phase. |
 
-**DLTools** is a lightweight, zero-lock-in sidecar (like `ruff` for deep learning) that sits beside your existing PyTorch, HuggingFace, or custom training scripts — no new training framework to learn.
+**Why a sidecar instead of another training framework?**
+You never rewrite your training loop or adopt a new `Trainer` abstraction. Like `ruff` for Python, **DLTools** runs beside any PyTorch, HuggingFace, or custom script with three hard engineering guarantees:
 
----
+- **Zero State Pollution**: Every `preflight` and `find_lr` probe runs inside `preserve_state(model)`, restoring weights, per-submodule `train()`/`eval()` modes, `.grad`, and Python/NumPy/PyTorch/CUDA RNG states on exit.
+- **Zero-Dependency Core & Lazy Extras**: `dltools.core` uses Python stdlib only; `import dltools` never imports `torch`, `PIL`, or `mcp` until you call a feature that needs them.
+- **Streaming & Bounded Memory**: Dataset checks stream files in 64 KiB chunks and cap `evidence` payloads so large datasets never blow up RAM or JSON reports.
 
-## Quickstart Preview
+## Installation
+
+Install directly from GitHub with only the extras you need:
 
 ```bash
-# Audit a dataset before training (no PyTorch required)
-uvx dltools audit ./data --html report.html
+# Core CLI + dataset auditing (no PyTorch required)
+pip install "git+https://github.com/real-Xuan/DLTools.git"
 
-# Or install with optional PyTorch / Vision / MCP extras
-pip install "dltools[vision,torch]"
+# Add image decoding / perceptual dHash (Pillow)
+pip install "dltools[vision] @ git+https://github.com/real-Xuan/DLTools.git"
+
+# Add PyTorch preflight & training doctor
+pip install "dltools[torch] @ git+https://github.com/real-Xuan/DLTools.git"
+
+# Everything (Vision + PyTorch + MCP server)
+pip install "dltools[all] @ git+https://github.com/real-Xuan/DLTools.git"
 ```
 
-### 2-Line PyTorch Preflight & Diagnostics
+## Quickstart
+
+### 1. Audit a Dataset Before Training (CLI, No PyTorch Needed)
+
+DLTools automatically recognizes standard split/class directory layouts (`train/`, `val/` or `valid/`, `test/`):
+
+```text
+data/
+├── train/
+│   ├── cat/  (001.jpg, ...)
+│   └── dog/  (002.jpg, ...)
+└── val/
+    ├── cat/  (003.jpg, ...)
+    └── dog/  (004.jpg, ...)
+```
+
+Run a full audit from the terminal, export a standalone HTML report, or pipe clean JSON into CI:
+
+```bash
+# Rich terminal report + standalone single-file HTML report
+dltools audit ./data --html report.html
+
+# CI-friendly JSON output (exits 0 on PASS, 1 on ERROR)
+dltools audit ./data --format json --fail-fast
+
+# Run or skip specific rules
+dltools audit ./data --include DATA001 --include DATA002
+dltools audit ./data --exclude DATA004
+
+# List all registered rules across audit / preflight / doctor
+dltools rules
+dltools rules --scope preflight
+```
+
+### 2. Run 10-Second PyTorch Preflight Checks (2 Lines)
+
+Drop `dltools.preflight()` right before your training loop. Your model weights, `train()`/`eval()` modes, gradients, and RNG state remain untouched afterward:
+
+```python
+import dltools
+from dltools.core.render import render_terminal, write_html_report
+
+report = dltools.preflight(model, train_loader, loss_fn)
+render_terminal(report)
+write_html_report(report, "preflight-report.html")
+
+assert report.passed, report.to_json()
+```
+
+Need only specific checks or custom batch unpacking (e.g. HuggingFace `dict` batches)?
+
+```python
+report = dltools.preflight(
+    model,
+    train_loader,
+    loss_fn,
+    include={"MODEL001", "MODEL003", "MODEL004"},
+    batch_unpacker=lambda batch: (batch["input_ids"], batch["labels"]),
+    fail_fast=True,
+)
+```
+
+### 3. Training Doctor: LR Range Test & Real-Time Layer Watchdog
 
 ```python
 import dltools
 
-# Run 10s preflight checks (OOM-safe batch size, 1-batch overfit, grad flow, IO)
-report = dltools.preflight(model, train_loader, loss_fn)
-assert report.passed, report.to_json()
+# 1) Non-invasive LR range test (model & RNG restored automatically)
+lr_res = dltools.find_lr(model, train_loader, loss_fn, min_lr=1e-6, max_lr=1.0)
+print("Suggested LR:", lr_res.suggested_lr)
 
-# Non-invasive LR range test & NaN watchdog
-lr_suggestion = dltools.find_lr(model, train_loader, loss_fn)
-with dltools.watch(model):
-    train_one_epoch(...)
+# 2) Pinpoint the exact layer where NaN / Inf / explosion first appears
+with dltools.watch(model, max_abs=1e6, raise_on_error=False) as wd:
+    for x, y in train_loader:
+        loss = loss_fn(model(x), y)
+        loss.backward()
+
+if not wd.to_report().passed:
+    print(wd.to_report().to_json())  # exact step, phase, layer name & max_abs
 ```
 
-### AI Agent / MCP Integration
+### 4. Native AI Coding Agent Integration (MCP Server)
+
+Expose DLTools dataset auditing and rule discovery directly to Cursor, Claude Code, Copilot, or any MCP-compatible agent:
 
 ```bash
-# Expose dataset auditing and rule listing to coding agents over MCP
 dltools mcp
 ```
 
----
+Example MCP client configuration (`stdio`):
 
-## Built-in Rule Catalog & Roadmap
+```json
+{
+  "mcpServers": {
+    "dltools": {
+      "command": "dltools",
+      "args": ["mcp"]
+    }
+  }
+}
+```
 
-| Code | Scope | Check | Status |
+## Built-in Rule Catalog
+
+| Code | Scope | What It Checks | Status |
 | :--- | :--- | :--- | :--- |
-| `DATA001` | `audit` | Zero-byte, truncated, or unreadable image/data files | M1 (Implemented) |
-| `DATA002` | `audit` | Exact (SHA-256) & perceptual (dHash) cross-split leakage | M1 (Implemented) |
-| `DATA003` | `audit` | Image mode/channel & resolution outlier detection | M1+ |
-| `DATA004` | `audit` | Class imbalance, empty classes & singleton classes | M1 (Implemented) |
-| `DATA006` | `audit` | Array/CSV `NaN`, `Inf`, and constant feature columns | M1+ |
-| `MODEL001` | `preflight` | 1-batch overfit smoke test | M2 (Implemented) |
-| `MODEL002` | `preflight` | Initial loss sanity vs. random baseline ($\ln C$) | M2 (Implemented) |
-| `MODEL003` | `preflight` | Gradient flow & dead/frozen parameter detection | M2 (Implemented) |
-| `MODEL004` | `preflight` | Binary search for max OOM-safe `batch_size` | M2 (Implemented) |
-| `MODEL005` | `preflight` | DataLoader IO throughput vs. forward/backward latency | M2 (Implemented) |
-| `DOCTOR001` | `doctor` | Learning rate range test (`find_lr`) | M3 (Implemented) |
-| `DOCTOR002` | `doctor` | Real-time layer NaN/explosion watchdog (`watch`) | M3 (Implemented) |
-| `dltools mcp` | `mcp` | Dataset auditing and rule listing for coding agents | M3 (Implemented) |
-
-> **Shipped milestones**: M1 dataset auditing, M2 PyTorch preflight checks, and M3 training diagnostics and the optional MCP server are implemented.
-
----
+| `DATA001` | `audit` | Zero-byte, truncated, or unreadable image/data files (Pillow + magic-byte fallback) | Implemented |
+| `DATA002` | `audit` | Exact (SHA-256) & perceptual (64-bit dHash) cross-split leakage | Implemented |
+| `DATA004` | `audit` | Severe class imbalance ratio, empty class folders & singleton classes | Implemented |
+| `MODEL001` | `preflight` | 1-batch overfit smoke test (verifies the model can actually learn) | Implemented |
+| `MODEL002` | `preflight` | Initial loss finiteness & sanity vs. random classification baseline ($\ln C$) | Implemented |
+| `MODEL003` | `preflight` | Gradient flow: `NaN`/`Inf`, disconnected (`grad is None`), dead & exploding params | Implemented |
+| `MODEL004` | `preflight` | Exponential growth + binary search for max OOM-safe `batch_size` | Implemented |
+| `MODEL005` | `preflight` | DataLoader IO latency vs. forward/backward compute time ratio | Implemented |
+| `DOCTOR001` | `doctor` | Non-invasive exponential learning rate range test (`find_lr`) | Implemented |
+| `DOCTOR002` | `doctor` | Real-time forward/backward layer `NaN`/`Inf`/explosion watchdog (`watch`) | Implemented |
+| `DATA003` | `audit` | Image mode/channel & extreme resolution outlier detection | Roadmap (v0.3) |
+| `DATA006` | `audit` | Tabular CSV/NumPy `NaN`, `Inf`, and constant feature columns | Roadmap (v0.3) |
 
 ## Development
 
 ```bash
-pip install -e ".[dev]"
+git clone https://github.com/real-Xuan/DLTools.git
+cd DLTools
+pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
+pip install -e ".[dev,vision]"
 ruff check .
 pytest
 ```
 
-See [docs/architecture.md](docs/architecture.md) for the rule-engine design and [docs/specs/](docs/specs/) for implementation specs.
+See [docs/architecture.md](docs/architecture.md) for the rule-engine design and [docs/specs/](docs/specs/) for atomic task specifications.
 
 ## License
 
