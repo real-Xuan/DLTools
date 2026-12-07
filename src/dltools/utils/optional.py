@@ -8,4 +8,5 @@ def optional_import(module_name: str, install_hint: str) -> object:
     try:
         return import_module(module_name)
     except Exception as exc:  # pragma: no cover
-        raise ImportError(f"Optional dependency '{module_name}' is required. Install with: {install_hint}") from exc
+        msg = f"Optional dependency '{module_name}' is required. Install with: {install_hint}"
+        raise ImportError(msg) from exc
