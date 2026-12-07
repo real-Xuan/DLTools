@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dltools.core.report import Report
-from dltools.utils import optional_import
+from dlpreflight.core.report import Report
+from dlpreflight.utils import optional_import
 
 
 def render_html(report: Report) -> str:
@@ -32,7 +32,7 @@ def render_html(report: Report) -> str:
         "<!doctype html>\n"
         "<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        "<title>DLTools report</title><style>"
+        "<title>DLPreflight report</title><style>"
         ":root{color-scheme:light dark;font-family:system-ui,sans-serif;"
         "background:#101820;color:#f5f7fa}"
         "body{max-width:960px;margin:2rem auto;padding:0 1rem}"
@@ -45,7 +45,7 @@ def render_html(report: Report) -> str:
         "pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}"
         "code,pre{font-family:ui-monospace,monospace}"
         "</style></head><body>"
-        "<header><h1>DLTools report</h1>"
+        "<header><h1>DLPreflight report</h1>"
         f"<p>Target: <code>{html.escape(report.target)}</code></p>"
         f"<p>Scope: {html.escape(report.scope)}</p></header>"
         f"<section class=\"summary\"><h2>{status}</h2>"
@@ -66,13 +66,13 @@ def write_html_report(report: Report, output_path: str | Path) -> Path:
 
 def render_terminal(report: Report, *, console: Any | None = None) -> None:
     """Render a concise report summary with Rich."""
-    optional_import("rich", "pip install dltools")
-    console_module = optional_import("rich.console", "pip install dltools")
-    table_module = optional_import("rich.table", "pip install dltools")
+    optional_import("rich", "pip install dlpreflight")
+    console_module = optional_import("rich.console", "pip install dlpreflight")
+    table_module = optional_import("rich.table", "pip install dlpreflight")
 
     if console is None:
         console = console_module.Console()  # type: ignore[attr-defined]
-    table = table_module.Table(title=f"DLTools {report.scope}: {report.target}")  # type: ignore[attr-defined]
+    table = table_module.Table(title=f"DLPreflight {report.scope}: {report.target}")  # type: ignore[attr-defined]
     table.add_column("Code", style="cyan", no_wrap=True)
     table.add_column("Status", style="bold")
     table.add_column("Finding")

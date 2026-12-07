@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from dltools.core import Report, RuleRegistry, run_rules
+from dlpreflight.core import Report, RuleRegistry, run_rules
 
 from .context import PreflightContext, preserve_state
 from .grad_rules import MODEL003_RULE

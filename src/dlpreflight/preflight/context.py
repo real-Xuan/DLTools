@@ -9,11 +9,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
-from dltools.utils import optional_import
+from dlpreflight.utils import optional_import
 
 
 def _torch() -> Any:
-    return optional_import("torch", "pip install dltools[torch]")
+    return optional_import("torch", "pip install dlpreflight[torch]")
 
 
 @dataclass(slots=True)

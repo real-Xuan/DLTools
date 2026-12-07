@@ -1,4 +1,4 @@
-# DLTools
+# DLPreflight
 
 **Preflight checks & runtime diagnostics for deep learning.**
 *Catch dataset leakage, corrupt files, VRAM OOM, and silent training bugs BEFORE you burn GPU hours — zero lock-in for any PyTorch workflow, with native MCP support for AI coding agents.*
@@ -11,15 +11,15 @@ English | [简体中文](README_zh.md)
 
 ## 30-Second Sabotage Demo
 
-![DLTools 30-second sabotage demo terminal output](docs/assets/demo-terminal.svg)
+![DLPreflight 30-second sabotage demo terminal output](docs/assets/demo-terminal.svg)
 
 Reproduce all 5 planted bugs locally in one command: `python examples/demo_sabotage.py`
 
-## Why DLTools?
+## Why DLPreflight?
 
 Most failed deep learning runs do not crash on step 1 — they **fail silently** hours into GPU training:
 
-| Silent Failure Mode | What Usually Happens | How DLTools Stops It in Seconds |
+| Silent Failure Mode | What Usually Happens | How DLPreflight Stops It in Seconds |
 | :--- | :--- | :--- |
 | **Train/Val Leakage** | Near-duplicate images leak across splits, inflating validation metrics until production. | `DATA002` hashes every file via streaming SHA-256 + perceptual dHash across splits. |
 | **Corrupt / Empty Files** | A 0-byte or truncated image crashes epoch 12 overnight. | `DATA001` verifies every file before training starts, with zero PyTorch dependency. |
@@ -28,10 +28,10 @@ Most failed deep learning runs do not crash on step 1 — they **fail silently**
 | **Unstable LR & Sudden NaNs** | Training diverges to `NaN` with no clue which layer blew up. | `find_lr()` sweeps optimal LR; `with watch(model):` pinpoints the exact layer & phase. |
 
 **Why a sidecar instead of another training framework?**
-You never rewrite your training loop or adopt a new `Trainer` abstraction. Like `ruff` for Python, **DLTools** runs beside any PyTorch, HuggingFace, or custom script with three hard engineering guarantees:
+You never rewrite your training loop or adopt a new `Trainer` abstraction. Like `ruff` for Python, **DLPreflight** runs beside any PyTorch, HuggingFace, or custom script with three hard engineering guarantees:
 
 - **Zero State Pollution**: Every `preflight` and `find_lr` probe runs inside `preserve_state(model)`, restoring weights, per-submodule `train()`/`eval()` modes, `.grad`, and Python/NumPy/PyTorch/CUDA RNG states on exit.
-- **Zero-Dependency Core & Lazy Extras**: `dltools.core` uses Python stdlib only; `import dltools` never imports `torch`, `PIL`, or `mcp` until you call a feature that needs them.
+- **Zero-Dependency Core & Lazy Extras**: `dlpreflight.core` uses Python stdlib only; `import dlpreflight` never imports `torch`, `PIL`, or `mcp` until you call a feature that needs them.
 - **Streaming & Bounded Memory**: Dataset checks stream files in 64 KiB chunks and cap `evidence` payloads so large datasets never blow up RAM or JSON reports.
 
 ## Installation
@@ -43,20 +43,20 @@ Install directly from GitHub with only the extras you need:
 pip install "git+https://github.com/real-Xuan/DLTools.git"
 
 # Add image decoding / perceptual dHash (Pillow)
-pip install "dltools[vision] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[vision] @ git+https://github.com/real-Xuan/DLTools.git"
 
 # Add PyTorch preflight & training doctor
-pip install "dltools[torch] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[torch] @ git+https://github.com/real-Xuan/DLTools.git"
 
 # Everything (Vision + PyTorch + MCP server)
-pip install "dltools[all] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[all] @ git+https://github.com/real-Xuan/DLTools.git"
 ```
 
 ## Quickstart
 
 ### 1. Audit a Dataset Before Training (CLI, No PyTorch Needed)
 
-DLTools automatically recognizes standard split/class directory layouts (`train/`, `val/` or `valid/`, `test/`):
+DLPreflight automatically recognizes standard split/class directory layouts (`train/`, `val/` or `valid/`, `test/`):
 
 ```text
 data/
@@ -72,29 +72,29 @@ Run a full audit from the terminal, export a standalone HTML report, or pipe cle
 
 ```bash
 # Rich terminal report + standalone single-file HTML report
-dltools audit ./data --html report.html
+dlpreflight audit ./data --html report.html
 
 # CI-friendly JSON output (exits 0 on PASS, 1 on ERROR)
-dltools audit ./data --format json --fail-fast
+dlpreflight audit ./data --format json --fail-fast
 
 # Run or skip specific rules
-dltools audit ./data --include DATA001 --include DATA002
-dltools audit ./data --exclude DATA004
+dlpreflight audit ./data --include DATA001 --include DATA002
+dlpreflight audit ./data --exclude DATA004
 
 # List all registered rules across audit / preflight / doctor
-dltools rules
-dltools rules --scope preflight
+dlpreflight rules
+dlpreflight rules --scope preflight
 ```
 
 ### 2. Run 10-Second PyTorch Preflight Checks (2 Lines)
 
-Drop `dltools.preflight()` right before your training loop. Your model weights, `train()`/`eval()` modes, gradients, and RNG state remain untouched afterward:
+Drop `dlpreflight.preflight()` right before your training loop. Your model weights, `train()`/`eval()` modes, gradients, and RNG state remain untouched afterward:
 
 ```python
-import dltools
-from dltools.core.render import render_terminal, write_html_report
+import dlpreflight
+from dlpreflight.core.render import render_terminal, write_html_report
 
-report = dltools.preflight(model, train_loader, loss_fn)
+report = dlpreflight.preflight(model, train_loader, loss_fn)
 render_terminal(report)
 write_html_report(report, "preflight-report.html")
 
@@ -104,7 +104,7 @@ assert report.passed, report.to_json()
 Need only specific checks or custom batch unpacking (e.g. HuggingFace `dict` batches)?
 
 ```python
-report = dltools.preflight(
+report = dlpreflight.preflight(
     model,
     train_loader,
     loss_fn,
@@ -117,14 +117,14 @@ report = dltools.preflight(
 ### 3. Training Doctor: LR Range Test & Real-Time Layer Watchdog
 
 ```python
-import dltools
+import dlpreflight
 
 # 1) Non-invasive LR range test (model & RNG restored automatically)
-lr_res = dltools.find_lr(model, train_loader, loss_fn, min_lr=1e-6, max_lr=1.0)
+lr_res = dlpreflight.find_lr(model, train_loader, loss_fn, min_lr=1e-6, max_lr=1.0)
 print("Suggested LR:", lr_res.suggested_lr)
 
 # 2) Pinpoint the exact layer where NaN / Inf / explosion first appears
-with dltools.watch(model, max_abs=1e6, raise_on_error=False) as wd:
+with dlpreflight.watch(model, max_abs=1e6, raise_on_error=False) as wd:
     for x, y in train_loader:
         loss = loss_fn(model(x), y)
         loss.backward()
@@ -135,10 +135,10 @@ if not wd.to_report().passed:
 
 ### 4. Native AI Coding Agent Integration (MCP Server)
 
-Expose DLTools dataset auditing and rule discovery directly to Cursor, Claude Code, Copilot, or any MCP-compatible agent:
+Expose DLPreflight dataset auditing and rule discovery directly to Cursor, Claude Code, Copilot, or any MCP-compatible agent:
 
 ```bash
-dltools mcp
+dlpreflight mcp
 ```
 
 Example MCP client configuration (`stdio`):
@@ -146,8 +146,8 @@ Example MCP client configuration (`stdio`):
 ```json
 {
   "mcpServers": {
-    "dltools": {
-      "command": "dltools",
+    "dlpreflight": {
+      "command": "dlpreflight",
       "args": ["mcp"]
     }
   }
@@ -175,7 +175,7 @@ Example MCP client configuration (`stdio`):
 
 ```bash
 git clone https://github.com/real-Xuan/DLTools.git
-cd DLTools
+cd DLPreflight
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
 pip install -e ".[dev,vision]"
 ruff check .

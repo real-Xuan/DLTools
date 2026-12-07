@@ -1,4 +1,4 @@
-# DLTools
+# DLPreflight
 
 **深度学习起飞前安检仪与训练听诊器。**
 *在烧显卡前揪出数据泄漏、坏样本、显存 OOM 与模型静默 Bug。零侵入兼容任意 PyTorch 工作流，并原生支持 AI Coding Agent（MCP）。*
@@ -11,15 +11,15 @@
 
 ## 30 秒埋雷演示效果
 
-![DLTools 30 秒埋雷演示终端输出](docs/assets/demo-terminal.svg)
+![DLPreflight 30 秒埋雷演示终端输出](docs/assets/demo-terminal.svg)
 
 一行命令本地复现全部 5 个典型暗雷：`python examples/demo_sabotage.py`
 
-## 为什么需要 DLTools？（核心价值）
+## 为什么需要 DLPreflight？（核心价值）
 
 大多数深度学习训练翻车并不会在第一步报错退出，而是**跑了几小时 GPU 才暴露的“静默失败”**：
 
-| 常见静默翻车 | 传统痛点 | DLTools 如何在开训前几秒拦截 |
+| 常见静默翻车 | 传统痛点 | DLPreflight 如何在开训前几秒拦截 |
 | :--- | :--- | :--- |
 | **跨划分数据泄漏** | 重复或微调过的图片从 `train/` 混进 `val/`，验证集指标虚高。 | `DATA002` 流式计算 SHA-256 + 64 位感知哈希 dHash，精准抓出精确与近似泄漏对。 |
 | **损坏 / 空文件** | 一张 0 字节或截断图片，跑到第 12 个 epoch 凌晨崩溃。 | `DATA001` 训练前逐文件扫描校验，无需安装 PyTorch。 |
@@ -28,10 +28,10 @@
 | **学习率失控 / 突发 NaN** | Loss 突然变 `NaN`，完全不知道哪一层先炸。 | `find_lr()` 零污染探测推荐学习率；`with watch(model):` 精确锁定首个异常层与阶段。 |
 
 **为什么做“伴生工具”而不是又一个训练框架？**
-你不需要为了用它重构代码或学习新的 `Trainer` 封装。DLTools 就像深度学习领域的 `ruff`，直接挂在你现有的 PyTorch / HuggingFace / 自定义训练脚本旁边，并严守三条工程底线：
+你不需要为了用它重构代码或学习新的 `Trainer` 封装。DLPreflight 就像深度学习领域的 `ruff`，直接挂在你现有的 PyTorch / HuggingFace / 自定义训练脚本旁边，并严守三条工程底线：
 
 - **零状态污染**：所有 `preflight` 与 `find_lr` 探测均在 `preserve_state(model)` 内运行，退出时完整恢复权重、各子模块 `train()`/`eval()` 模式、`.grad` 以及 Python / NumPy / PyTorch / CUDA 随机数状态。
-- **核心纯标准库 & 扩展懒加载**：`dltools.core` 零外部依赖；`import dltools` 不会提前加载 `torch`、`PIL` 或 `mcp`。
+- **核心纯标准库 & 扩展懒加载**：`dlpreflight.core` 零外部依赖；`import dlpreflight` 不会提前加载 `torch`、`PIL` 或 `mcp`。
 - **流式低内存 & 证据封顶**：数据集体检按 64 KiB 分块读取，所有 `evidence` 样本列表严格封顶，大数据集也不会撑爆内存或 JSON 报告。
 
 ## 安装方式
@@ -43,13 +43,13 @@
 pip install "git+https://github.com/real-Xuan/DLTools.git"
 
 # 开启图像解码与感知哈希（Pillow）
-pip install "dltools[vision] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[vision] @ git+https://github.com/real-Xuan/DLTools.git"
 
 # 开启 PyTorch 起飞安检与训练听诊
-pip install "dltools[torch] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[torch] @ git+https://github.com/real-Xuan/DLTools.git"
 
 # 全量安装（Vision + PyTorch + MCP Server）
-pip install "dltools[all] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[all] @ git+https://github.com/real-Xuan/DLTools.git"
 ```
 
 ## 快速上手（怎么用）
@@ -72,18 +72,18 @@ data/
 
 ```bash
 # 终端高亮表格 + 导出离线单文件 HTML 报告
-dltools audit ./data --html report.html
+dlpreflight audit ./data --html report.html
 
 # CI 流水线模式（纯 JSON 输出；通过返回退出码 0，存在 ERROR 返回 1）
-dltools audit ./data --format json --fail-fast
+dlpreflight audit ./data --format json --fail-fast
 
 # 按需指定或排除规则
-dltools audit ./data --include DATA001 --include DATA002
-dltools audit ./data --exclude DATA004
+dlpreflight audit ./data --include DATA001 --include DATA002
+dlpreflight audit ./data --exclude DATA004
 
 # 查看所有已注册的内置规则（支持按阶段过滤）
-dltools rules
-dltools rules --scope preflight
+dlpreflight rules
+dlpreflight rules --scope preflight
 ```
 
 ### 2. 2 行接入 PyTorch 起飞前安检
@@ -91,10 +91,10 @@ dltools rules --scope preflight
 在正式训练循环前加上两行代码即可完成 5 项安检，跑完后模型权重、模式与随机数状态丝毫不变：
 
 ```python
-import dltools
-from dltools.core.render import render_terminal, write_html_report
+import dlpreflight
+from dlpreflight.core.render import render_terminal, write_html_report
 
-report = dltools.preflight(model, train_loader, loss_fn)
+report = dlpreflight.preflight(model, train_loader, loss_fn)
 render_terminal(report)
 write_html_report(report, "preflight-report.html")
 
@@ -104,7 +104,7 @@ assert report.passed, report.to_json()
 如果只想跑部分规则，或你的 DataLoader 返回 `dict`（如 HuggingFace 格式），传入 `include` 和 `batch_unpacker` 即可：
 
 ```python
-report = dltools.preflight(
+report = dlpreflight.preflight(
     model,
     train_loader,
     loss_fn,
@@ -117,14 +117,14 @@ report = dltools.preflight(
 ### 3. 训练期听诊：学习率探测 & 实时层间 NaN 监控
 
 ```python
-import dltools
+import dlpreflight
 
 # 1) 无污染学习率范围测试（自动恢复模型权重与 RNG）
-lr_res = dltools.find_lr(model, train_loader, loss_fn, min_lr=1e-6, max_lr=1.0)
+lr_res = dlpreflight.find_lr(model, train_loader, loss_fn, min_lr=1e-6, max_lr=1.0)
 print("推荐初始学习率:", lr_res.suggested_lr)
 
 # 2) 实时挂钩监控前向/反向每一层，退出 with 块自动卸载全部 hook
-with dltools.watch(model, max_abs=1e6, raise_on_error=False) as wd:
+with dlpreflight.watch(model, max_abs=1e6, raise_on_error=False) as wd:
     for x, y in train_loader:
         loss = loss_fn(model(x), y)
         loss.backward()
@@ -138,7 +138,7 @@ if not wd.to_report().passed:
 启动内置 MCP Server，让 Cursor、Claude Code、Copilot 等 Agent 直接调用数据集体检与规则查询工具：
 
 ```bash
-dltools mcp
+dlpreflight mcp
 ```
 
 MCP 客户端配置示例（`stdio`）：
@@ -146,8 +146,8 @@ MCP 客户端配置示例（`stdio`）：
 ```json
 {
   "mcpServers": {
-    "dltools": {
-      "command": "dltools",
+    "dlpreflight": {
+      "command": "dlpreflight",
       "args": ["mcp"]
     }
   }
@@ -175,7 +175,7 @@ MCP 客户端配置示例（`stdio`）：
 
 ```bash
 git clone https://github.com/real-Xuan/DLTools.git
-cd DLTools
+cd DLPreflight
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
 pip install -e ".[dev,vision]"
 ruff check .

@@ -1,4 +1,4 @@
-"""Zero-dependency core rule engine contracts for DLTools."""
+"""Zero-dependency core rule engine contracts for DLPreflight."""
 
 from .report import Finding, Report, Severity
 from .rule import RuleRegistry, RuleSpec

@@ -4,8 +4,8 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from dltools.core import Finding, RuleSpec, Severity
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, RuleSpec, Severity
+from dlpreflight.utils import optional_import
 
 from .context import PreflightContext, preserve_state
 
@@ -85,7 +85,7 @@ def check_max_safe_batch_size(
     ):
         raise ValueError("safety_factor must be a finite number in (0.0, 1.0]")
 
-    torch = optional_import("torch", "pip install dltools[torch]")
+    torch = optional_import("torch", "pip install dlpreflight[torch]")
     with preserve_state(ctx.model):
         inputs, _ = ctx.sample_batch()
         sample_size = _batch_size(inputs, torch)

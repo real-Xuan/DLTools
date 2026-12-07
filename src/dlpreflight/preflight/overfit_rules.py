@@ -4,13 +4,13 @@ import math
 from numbers import Real
 from typing import Any
 
-from dltools.core import Finding, RuleSpec, Severity
-from dltools.preflight.context import PreflightContext, preserve_state
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, RuleSpec, Severity
+from dlpreflight.preflight.context import PreflightContext, preserve_state
+from dlpreflight.utils import optional_import
 
 
 def _torch() -> Any:
-    return optional_import("torch", "pip install dltools[torch]")
+    return optional_import("torch", "pip install dlpreflight[torch]")
 
 
 def _loss_value(loss: Any) -> float | None:

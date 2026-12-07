@@ -11,5 +11,5 @@
 
 - [ ] `ruff check .` passes with 0 issues
 - [ ] `pytest` passes on CPU without network access
-- [ ] `src/dltools/core/` remains Python stdlib-only (no unintended contract changes)
+- [ ] `src/dlpreflight/core/` remains Python stdlib-only (no unintended contract changes)
 - [ ] ML safety verified (no model/RNG mutation in `preflight`; streaming/bounded memory in `audit`; bounded `evidence` payloads)

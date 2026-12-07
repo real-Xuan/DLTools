@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from dltools.core import Severity
-from dltools.doctor import ModelWatchdog, WatchEvent, watch
+from dlpreflight.core import Severity
+from dlpreflight.doctor import ModelWatchdog, WatchEvent, watch
 
 torch = pytest.importorskip("torch")
 

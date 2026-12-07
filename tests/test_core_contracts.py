@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from dltools import (
+from dlpreflight import (
     Finding,
     Report,
     RuleRegistry,
@@ -13,7 +13,7 @@ from dltools import (
     __version__,
     run_rules,
 )
-from dltools.cli import main as cli_main
+from dlpreflight.cli import main as cli_main
 
 
 def test_finding_creation_to_dict_and_validation() -> None:

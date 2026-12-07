@@ -1,8 +1,8 @@
 import pytest
 
-from dltools.core import Severity
-from dltools.doctor import DOCTOR001_RULE, check_lr_range, find_lr
-from dltools.preflight.context import PreflightContext
+from dlpreflight.core import Severity
+from dlpreflight.doctor import DOCTOR001_RULE, check_lr_range, find_lr
+from dlpreflight.preflight.context import PreflightContext
 
 torch = pytest.importorskip("torch")
 

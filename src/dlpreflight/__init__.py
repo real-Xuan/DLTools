@@ -1,4 +1,4 @@
-"""DLTools: Preflight checks and runtime diagnostics for deep learning."""
+"""DLPreflight: Preflight checks and runtime diagnostics for deep learning."""
 
 from importlib import import_module
 
@@ -6,9 +6,9 @@ from .core import Finding, Report, RuleRegistry, RuleSpec, Severity, run_rules
 from .preflight import preflight
 
 _LAZY_EXPORTS = {
-    "audit_dataset": ("dltools.audit", "audit_dataset"),
-    "find_lr": ("dltools.doctor", "find_lr"),
-    "watch": ("dltools.doctor", "watch"),
+    "audit_dataset": ("dlpreflight.audit", "audit_dataset"),
+    "find_lr": ("dlpreflight.doctor", "find_lr"),
+    "watch": ("dlpreflight.doctor", "watch"),
 }
 
 

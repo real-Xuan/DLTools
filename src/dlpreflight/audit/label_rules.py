@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from dltools.core import Finding, RuleSpec, Severity
+from dlpreflight.core import Finding, RuleSpec, Severity
 
 from .context import AuditContext
 

@@ -19,7 +19,7 @@ class Severity(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class Finding:
-    """Single diagnostic finding emitted by a DLTools check rule."""
+    """Single diagnostic finding emitted by a DLPreflight check rule."""
 
     code: str
     severity: Severity

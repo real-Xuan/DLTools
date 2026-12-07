@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from dltools.core import Finding, RuleSpec, Severity
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, RuleSpec, Severity
+from dlpreflight.utils import optional_import
 
 from .context import AuditContext
 
@@ -49,7 +49,7 @@ def check_corrupt_files(ctx: AuditContext) -> list[Finding]:
                 if image_module is None:
                     try:
                         image_module = optional_import(
-                            "PIL.Image", "pip install dltools[vision]"
+                            "PIL.Image", "pip install dlpreflight[vision]"
                         )
                     except ImportError:
                         pillow_available = False

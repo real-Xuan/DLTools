@@ -36,4 +36,4 @@ jobs:
       - name: Build package sanity check
         run: |
           pip install --no-deps .
-          dltools --version
+          dlpreflight --version

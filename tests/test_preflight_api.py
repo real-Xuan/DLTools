@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from dltools import preflight
-from dltools.core import Severity
-from dltools.preflight import get_preflight_registry
+from dlpreflight import preflight
+from dlpreflight.core import Severity
+from dlpreflight.preflight import get_preflight_registry
 
 
 def test_preflight_registry_lists_built_in_rules_sorted():
@@ -27,8 +27,8 @@ def test_top_level_import_does_not_import_torch():
         [
             sys.executable,
             "-c",
-            "import sys; import dltools; "
-            "assert callable(dltools.preflight); assert 'torch' not in sys.modules",
+            "import sys; import dlpreflight; "
+            "assert callable(dlpreflight.preflight); assert 'torch' not in sys.modules",
         ],
         check=True,
         env=environment,

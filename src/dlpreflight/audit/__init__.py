@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from dltools.core import Report, RuleRegistry, run_rules
+from dlpreflight.core import Report, RuleRegistry, run_rules
 
 from .context import AuditContext, SampleRecord
 from .image_rules import DATA001_RULE, check_corrupt_files

@@ -5,9 +5,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from dltools.core import Finding, RuleSpec, Severity
-from dltools.preflight.context import PreflightContext, preserve_state
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, RuleSpec, Severity
+from dlpreflight.preflight.context import PreflightContext, preserve_state
+from dlpreflight.utils import optional_import
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +54,7 @@ def find_lr(
             "num_steps >= 5, 0 <= smooth_beta < 1, and diverge_factor > 1"
         )
 
-    torch = optional_import("torch", "pip install dltools[torch]")
+    torch = optional_import("torch", "pip install dlpreflight[torch]")
     ctx = PreflightContext(model, dataloader, loss_fn, device=device, batch_unpacker=batch_unpacker)
     lrs: list[float] = []
     losses: list[float] = []

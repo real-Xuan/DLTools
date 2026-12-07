@@ -12,9 +12,9 @@ except ImportError:
     Image = None
     ImageEnhance = None
 
-from dltools.audit import leakage_rules
-from dltools.audit.context import AuditContext
-from dltools.core import Severity
+from dlpreflight.audit import leakage_rules
+from dlpreflight.audit.context import AuditContext
+from dlpreflight.core import Severity
 
 
 def _write_pattern(path: Path, *, invert: bool = False) -> None:

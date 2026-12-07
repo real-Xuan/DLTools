@@ -1,8 +1,8 @@
 import pytest
 
-from dltools.core import Severity
-from dltools.preflight.context import PreflightContext
-from dltools.preflight.grad_rules import MODEL003_RULE, check_gradient_flow
+from dlpreflight.core import Severity
+from dlpreflight.preflight.context import PreflightContext
+from dlpreflight.preflight.grad_rules import MODEL003_RULE, check_gradient_flow
 
 torch = pytest.importorskip("torch")
 

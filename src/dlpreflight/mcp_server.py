@@ -6,9 +6,9 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
-from dltools.utils import optional_import
+from dlpreflight.utils import optional_import
 
-_MCP_INSTALL_HINT = "pip install dltools[mcp]"
+_MCP_INSTALL_HINT = "pip install dlpreflight[mcp]"
 _VALID_SCOPES = {"audit", "preflight", "doctor"}
 
 
@@ -19,7 +19,7 @@ def tool_audit_dataset(
     exclude: list[str] | None = None,
     fail_fast: bool = False,
 ) -> dict[str, Any]:
-    from dltools.audit import audit_dataset
+    from dlpreflight.audit import audit_dataset
 
     report = audit_dataset(
         path,
@@ -50,7 +50,7 @@ def tool_run_preflight(
         if not path.is_file():
             raise FileNotFoundError(module_or_path)
         spec = importlib.util.spec_from_file_location(
-            f"_dltools_mcp_target_{abs(hash(path.resolve()))}",
+            f"_dlpreflight_mcp_target_{abs(hash(path.resolve()))}",
             path,
         )
         if spec is None or spec.loader is None:
@@ -83,7 +83,7 @@ def tool_run_preflight(
     else:
         raise ValueError("Factory must return a 3-item tuple/list or a bundle dictionary")
 
-    from dltools.preflight import preflight
+    from dlpreflight.preflight import preflight
 
     effective_max_evidence = max_evidence
     if max_evidence == 20 and bundle_max_evidence is not None:
@@ -107,12 +107,12 @@ def tool_list_rules(scope: str | None = None) -> list[dict[str, str]]:
         valid = ", ".join(sorted(_VALID_SCOPES))
         raise ValueError(f"scope must be one of: {valid}")
 
-    from dltools.audit import get_audit_registry
-    from dltools.preflight import get_preflight_registry
+    from dlpreflight.audit import get_audit_registry
+    from dlpreflight.preflight import get_preflight_registry
 
     registries = [get_audit_registry(), get_preflight_registry()]
-    if scope in (None, "doctor") and find_spec("dltools.doctor") is not None:
-        doctor = import_module("dltools.doctor")
+    if scope in (None, "doctor") and find_spec("dlpreflight.doctor") is not None:
+        doctor = import_module("dlpreflight.doctor")
         get_doctor_registry = getattr(doctor, "get_doctor_registry", None)
         if get_doctor_registry is not None:
             registries.append(get_doctor_registry())
@@ -135,7 +135,7 @@ def tool_list_rules(scope: str | None = None) -> list[dict[str, str]]:
     ]
 
 
-def build_mcp_server(name: str = "dltools") -> Any:
+def build_mcp_server(name: str = "dlpreflight") -> Any:
     fastmcp = optional_import("mcp.server.fastmcp", _MCP_INSTALL_HINT)
     server = fastmcp.FastMCP(name)
     server.tool()(tool_audit_dataset)

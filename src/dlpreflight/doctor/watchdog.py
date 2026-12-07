@@ -4,8 +4,8 @@ import math
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
-from dltools.core import Finding, Report, Severity
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, Report, Severity
+from dlpreflight.utils import optional_import
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,7 +178,7 @@ def watch(
     max_events: int = 20,
     raise_on_error: bool = False,
 ) -> ModelWatchdog:
-    torch = optional_import("torch", "pip install dltools[torch]")
+    torch = optional_import("torch", "pip install dlpreflight[torch]")
     if not isinstance(model, torch.nn.Module):
         raise TypeError("model must be a torch.nn.Module")
     if (

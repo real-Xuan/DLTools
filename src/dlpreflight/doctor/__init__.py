@@ -1,4 +1,4 @@
-from dltools.core import RuleRegistry
+from dlpreflight.core import RuleRegistry
 
 from .lr_finder import DOCTOR001_RULE, LRFinderResult, check_lr_range, find_lr
 from .watchdog import ModelWatchdog, WatchEvent, watch

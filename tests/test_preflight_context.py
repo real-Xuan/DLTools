@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from dltools.preflight import PreflightContext, preserve_state
+from dlpreflight.preflight import PreflightContext, preserve_state
 
 torch = pytest.importorskip("torch")
 

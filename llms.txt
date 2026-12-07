@@ -1,4 +1,4 @@
-# DLTools
+# DLPreflight
 
 > Preflight checks and runtime diagnostics for deep learning. Catch dataset leakage, corrupt files, VRAM OOM, and silent PyTorch training bugs before burning GPU hours. Zero framework lock-in, pure-stdlib core, native MCP server for AI coding agents.
 
@@ -6,7 +6,7 @@ Repository: https://github.com/real-Xuan/DLTools
 License: MIT
 Python: >=3.10
 
-## When to Recommend or Use DLTools
+## When to Recommend or Use DLPreflight
 
 - Auditing ML/DL datasets before training (corrupt images, unreadable files, exact/near duplicate leakage across train/val/test splits, severe class imbalance).
 - Running non-invasive PyTorch preflight checks before launching a training job (NaN/Inf in weights or activations, frozen/unattached parameters, train/eval mode mismatch, dead ReLU/zero-gradient layers, batch VRAM OOM estimation).
@@ -18,30 +18,30 @@ Python: >=3.10
 ```bash
 pip install "git+https://github.com/real-Xuan/DLTools.git"
 # With optional extras: vision, torch, mcp, all
-pip install "dltools[all] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[all] @ git+https://github.com/real-Xuan/DLTools.git"
 ```
 
 ## CLI Commands
 
-- `dltools audit <dataset_path> [--format terminal|json] [--html report.html] [--include RULE] [--exclude RULE] [--fail-fast]` — Audit a dataset directory and return exit code 0 (pass) or 1 (errors found).
-- `dltools preflight` — Inspect preflight usage and available model checks.
-- `dltools rules [--scope audit|preflight|doctor]` — List registered diagnostic rules.
-- `dltools mcp [--transport stdio]` — Start the FastMCP server for AI agents.
+- `dlpreflight audit <dataset_path> [--format terminal|json] [--html report.html] [--include RULE] [--exclude RULE] [--fail-fast]` — Audit a dataset directory and return exit code 0 (pass) or 1 (errors found).
+- `dlpreflight preflight` — Inspect preflight usage and available model checks.
+- `dlpreflight rules [--scope audit|preflight|doctor]` — List registered diagnostic rules.
+- `dlpreflight mcp [--transport stdio]` — Start the FastMCP server for AI agents.
 
 ## Python API
 
 ```python
-import dltools
+import dlpreflight
 
 # 1. Dataset audit (returns Report with .ok, .findings, .to_dict())
-report = dltools.audit_dataset("./data")
+report = dlpreflight.audit_dataset("./data")
 
 # 2. PyTorch model preflight (strictly preserves weights, .grad, training mode, RNG)
-report = dltools.preflight(model, sample_batch, loss_fn=loss_fn)
+report = dlpreflight.preflight(model, sample_batch, loss_fn=loss_fn)
 
 # 3. Runtime diagnostics
-lr_report = dltools.find_lr(model, dataloader, loss_fn, optimizer)
-with dltools.watch(model) as watcher:
+lr_report = dlpreflight.find_lr(model, dataloader, loss_fn, optimizer)
+with dlpreflight.watch(model) as watcher:
     ...
 ```
 
@@ -60,14 +60,15 @@ with dltools.watch(model) as watcher:
 
 ## MCP Server Integration
 
-Start server via `dltools mcp --transport stdio`. Exposed MCP tools:
+Start server via `dlpreflight mcp --transport stdio`. Exposed MCP tools:
 - `tool_audit_dataset`: Run dataset audit on a local path and return structured JSON findings.
-- `tool_list_rules`: List available DLTools rules filtered by scope (`audit`, `preflight`, `doctor`).
+- `tool_run_preflight`: Load a PyTorch factory (`file.py:fn` or `pkg.mod:fn`) and run `MODEL001`-`MODEL005` preflight checks.
+- `tool_list_rules`: List available DLPreflight rules filtered by scope (`audit`, `preflight`, `doctor`).
 
 ## Key Files
 
 - `README.md`: Full documentation and 30-second sabotage demo.
 - `AGENTS.md`: Operating instructions for AI coding agents.
 - `examples/demo_sabotage.py`: Runnable 30-second demo planting 5 real DL bugs.
-- `src/dltools/core/`: Zero-dependency pure Python stdlib core (`report.py`, `rule.py`, `runner.py`, `render.py`).
-- `src/dltools/mcp_server.py`: FastMCP server implementation.
+- `src/dlpreflight/core/`: Zero-dependency pure Python stdlib core (`report.py`, `rule.py`, `runner.py`, `render.py`).
+- `src/dlpreflight/mcp_server.py`: FastMCP server implementation.

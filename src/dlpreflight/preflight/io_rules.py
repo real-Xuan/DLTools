@@ -5,9 +5,9 @@ import time
 from numbers import Real
 from typing import Any
 
-from dltools.core import Finding, RuleSpec, Severity
-from dltools.preflight.context import PreflightContext, preserve_state
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, RuleSpec, Severity
+from dlpreflight.preflight.context import PreflightContext, preserve_state
+from dlpreflight.utils import optional_import
 
 
 def _unpack_batch(ctx: PreflightContext, batch: Any) -> tuple[Any, Any]:
@@ -35,7 +35,7 @@ def check_dataloader_io(
     if not 0.0 < warn_ratio < 1.0 or not warn_ratio <= error_ratio <= 1.0:
         raise ValueError("Expected 0 < warn_ratio < 1 and warn_ratio <= error_ratio <= 1")
 
-    torch = optional_import("torch", "pip install dltools[torch]")
+    torch = optional_import("torch", "pip install dlpreflight[torch]")
     device = ctx.resolve_device()
     synchronize = (
         (lambda: torch.cuda.synchronize(device)) if device.type == "cuda" else (lambda: None)

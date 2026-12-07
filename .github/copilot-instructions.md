@@ -1,12 +1,12 @@
-# GitHub Copilot Review Instructions for DLTools
+# GitHub Copilot Review Instructions for DLPreflight
 
-DLTools is a zero-lock-in **preflight & runtime diagnostics toolkit** for deep learning (`audit` -> `preflight` -> `doctor` -> `mcp`).
+DLPreflight is a zero-lock-in **preflight & runtime diagnostics toolkit** for deep learning (`audit` -> `preflight` -> `doctor` -> `mcp`).
 
 ## Architecture & Coding Rules
 
-1. **Zero external dependencies in `src/dltools/core/`**:
+1. **Zero external dependencies in `src/dlpreflight/core/`**:
    - `report.py`, `rule.py`, and `runner.py` must use Python standard library only.
-   - Optional dependencies (`PIL`, `torch`, `mcp`, `rich`, `typer`) must be imported lazily or via `dltools.utils.optional_import`.
+   - Optional dependencies (`PIL`, `torch`, `mcp`, `rich`, `typer`) must be imported lazily or via `dlpreflight.utils.optional_import`.
 2. **Flat, single-purpose modules**:
    - Keep each rule module focused and concise (ideally <= 200 lines).
    - Avoid premature abstractions, wrapper hierarchies, or speculative `try/except` blocks that swallow errors silently.
@@ -38,5 +38,5 @@ When assigned a GitHub Issue referencing a task spec (`docs/specs/Txx-*.md`):
 
 1. Read the referenced `docs/specs/Txx-*.md` and `docs/architecture.md` completely before editing code.
 2. Only create or modify files explicitly listed under `Allowed Files` in that spec.
-3. Keep `src/dltools/core/report.py`, `src/dltools/core/rule.py`, and `src/dltools/core/runner.py` Python stdlib-only and unmodified unless explicitly listed.
+3. Keep `src/dlpreflight/core/report.py`, `src/dlpreflight/core/rule.py`, and `src/dlpreflight/core/runner.py` Python stdlib-only and unmodified unless explicitly listed.
 4. Run `ruff check .` and `pytest` in the sandbox and verify all tests pass before marking the PR ready for review.
