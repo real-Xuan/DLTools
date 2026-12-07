@@ -123,14 +123,18 @@ def test_run_rules_metadata_and_fail_fast() -> None:
         RuleSpec(code="DATA004", name="skip", scope="audit", description="", fn=skipped_rule),
     ]
 
-    full_report = run_rules(rules, target="./ds", scope="audit", context={"id": "1"}, fail_fast=False)
+    full_report = run_rules(
+        rules, target="./ds", scope="audit", context={"id": "1"}, fail_fast=False
+    )
     assert calls == ["ok:1", "err", "skipped"]
     assert full_report.metadata["rules_run"] == ["DATA001", "DATA002", "DATA004"]
     assert set(full_report.metadata["timings_ms"]) == {"DATA001", "DATA002", "DATA004"}
     assert full_report.passed is False
 
     calls.clear()
-    fast_report = run_rules(rules, target="./ds", scope="audit", context={"id": "2"}, fail_fast=True)
+    fast_report = run_rules(
+        rules, target="./ds", scope="audit", context={"id": "2"}, fail_fast=True
+    )
     assert calls == ["ok:2", "err"]
     assert fast_report.metadata["rules_run"] == ["DATA001", "DATA002"]
     assert len(fast_report.findings) == 2
