@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 from types import SimpleNamespace
 from typing import Any
 
@@ -9,6 +10,7 @@ from dltools.mcp_server import (
     build_mcp_server,
     tool_audit_dataset,
     tool_list_rules,
+    tool_run_preflight,
 )
 
 
@@ -79,7 +81,127 @@ def test_build_mcp_server_registers_tools(monkeypatch) -> None:
     server = build_mcp_server()
 
     assert server.name == "dltools"
-    assert server.tools == [tool_audit_dataset, tool_list_rules]
+    assert server.tools == [tool_audit_dataset, tool_run_preflight, tool_list_rules]
+
+
+def test_tool_run_preflight_loads_file_factory_and_runs_all_rules(tmp_path) -> None:
+    pytest.importorskip("torch")
+    script = tmp_path / "preflight_target.py"
+    script.write_text(
+        "import torch\n"
+        "from torch.utils.data import DataLoader, TensorDataset\n"
+        "def make_bundle():\n"
+        "    model = torch.nn.Linear(2, 2)\n"
+        "    data = torch.randn(4, 2)\n"
+        "    labels = torch.tensor([0, 1, 0, 1])\n"
+        "    return model, DataLoader(TensorDataset(data, labels), batch_size=2), "
+        "torch.nn.CrossEntropyLoss()\n"
+    )
+
+    report = tool_run_preflight(f"{script}:make_bundle", device="cpu")
+
+    assert report["scope"] == "preflight"
+    assert {finding["code"] for finding in report["findings"]} == {
+        "MODEL001",
+        "MODEL002",
+        "MODEL003",
+        "MODEL004",
+        "MODEL005",
+    }
+
+
+def test_tool_run_preflight_dict_bundle_options_and_precedence(tmp_path, monkeypatch) -> None:
+    script = tmp_path / "dict_target.py"
+    script.write_text(
+        "def unpack(batch):\n"
+        "    return batch\n"
+        "def make_bundle():\n"
+        "    return {'model': 'model', 'dataloader': 'loader', 'loss_fn': 'loss', "
+        "'device': 'dict-device', 'max_evidence': 3, 'batch_unpacker': unpack}\n"
+    )
+    preflight_module = importlib.import_module("dltools.preflight")
+    calls = []
+    payload = {"scope": "preflight", "findings": []}
+
+    def fake_preflight(*args, **kwargs):
+        calls.append((args, kwargs))
+        return SimpleNamespace(to_dict=lambda: payload)
+
+    monkeypatch.setattr(preflight_module, "preflight", fake_preflight)
+    target = f"{script}:make_bundle"
+
+    assert tool_run_preflight(
+        target,
+        device="cpu",
+        include=["MODEL001"],
+        exclude=["MODEL002"],
+        fail_fast=True,
+        max_evidence=5,
+    ) == payload
+    _, kwargs = calls.pop()
+    assert {
+        key: value
+        for key, value in kwargs.items()
+        if key != "batch_unpacker"
+    } == {
+        "include": {"MODEL001"},
+        "exclude": {"MODEL002"},
+        "fail_fast": True,
+        "device": "cpu",
+        "max_evidence": 5,
+    }
+    assert callable(kwargs["batch_unpacker"])
+
+    tool_run_preflight(target)
+    assert calls[0][1]["device"] == "dict-device"
+    assert calls[0][1]["max_evidence"] == 3
+
+
+def test_tool_run_preflight_imports_dotted_module(tmp_path, monkeypatch) -> None:
+    module = tmp_path / "preflight_target_module.py"
+    module.write_text(
+        "def make_bundle():\n"
+        "    return ('model', 'loader', 'loss')\n"
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    preflight_module = importlib.import_module("dltools.preflight")
+    monkeypatch.setattr(
+        preflight_module,
+        "preflight",
+        lambda *args, **kwargs: SimpleNamespace(to_dict=lambda: {"scope": "preflight"}),
+    )
+
+    assert tool_run_preflight("preflight_target_module:make_bundle") == {
+        "scope": "preflight"
+    }
+
+
+@pytest.mark.parametrize("target", ["invalid", ":factory", "module:"])
+def test_tool_run_preflight_rejects_invalid_target(target) -> None:
+    with pytest.raises(ValueError):
+        tool_run_preflight(target)
+
+
+def test_tool_run_preflight_rejects_missing_file(tmp_path) -> None:
+    with pytest.raises(FileNotFoundError):
+        tool_run_preflight(f"{tmp_path / 'missing.py'}:factory")
+
+
+@pytest.mark.parametrize(
+    ("source", "exception"),
+    [
+        ("value = 1\n", TypeError),
+        ("def make_bundle():\n    return None\n", ValueError),
+        ("def make_bundle():\n    return {'model': 1}\n", ValueError),
+    ],
+)
+def test_tool_run_preflight_rejects_bad_factory_results(tmp_path, source, exception) -> None:
+    script = tmp_path / "bad_target.py"
+    script.write_text(source)
+
+    with pytest.raises(exception):
+        factory = "make_bundle" if "make_bundle" in source else "value"
+        tool_run_preflight(f"{script}:{factory}")
 
 
 def test_cli_rules_lists_preflight_rules() -> None:
