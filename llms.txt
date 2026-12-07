@@ -16,9 +16,9 @@ Python: >=3.10
 ## Installation
 
 ```bash
-pip install "git+https://github.com/real-Xuan/DLTools.git"
+pip install dlpreflight
 # With optional extras: vision, torch, mcp, all
-pip install "dlpreflight[all] @ git+https://github.com/real-Xuan/DLTools.git"
+pip install "dlpreflight[all]"  # or zero-install MCP: uvx --from "dlpreflight[mcp]" dlpreflight mcp
 ```
 
 ## CLI Commands

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dlpreflight"
-version = "0.2.0a0"
+version = "0.2.0"
 description = "Preflight checks and runtime diagnostics for deep learning — catch dataset leakage, OOM, and silent training bugs before burning GPU hours."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -54,6 +54,11 @@ dev = [
 all = [
   "dlpreflight[vision,torch,mcp]",
 ]
+
+[project.urls]
+Homepage = "https://github.com/real-Xuan/DLTools"
+Repository = "https://github.com/real-Xuan/DLTools"
+Issues = "https://github.com/real-Xuan/DLTools/issues"
 
 [project.scripts]
 dlpreflight = "dlpreflight.cli:main"
