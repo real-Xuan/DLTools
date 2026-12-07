@@ -3,15 +3,15 @@
 **深度学习起飞前安检仪与训练听诊器。**
 *在烧显卡前揪出数据泄漏、坏样本、显存 OOM 与模型静默 Bug。零侵入兼容任意 PyTorch 工作流，并原生支持 AI Coding Agent（MCP）。*
 
-[[https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white]](https://www.python.org/)
-[[https://img.shields.io/badge/license-MIT-green]](https://opensource.org/licenses/MIT)
-[[https://img.shields.io/badge/version-0.2.0a0-blue]](https://github.com/real-Xuan/DLTools)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
+[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.0a0-blue)](https://github.com/real-Xuan/DLTools)
 
 [English](README.md) | 简体中文
 
 ## 30 秒埋雷演示效果
 
-[docs/assets/demo-terminal.svg]
+![DLTools 30 秒埋雷演示终端输出](docs/assets/demo-terminal.svg)
 
 一行命令本地复现全部 5 个典型暗雷：`python examples/demo_sabotage.py`
 
