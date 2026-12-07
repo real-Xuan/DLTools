@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.real-Xuan/dlpreflight -->
+
 # DLPreflight
 
 **Preflight checks & runtime diagnostics for deep learning.**
@@ -5,7 +7,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.0-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.1-blue)](https://github.com/real-Xuan/DLTools)
 
 English | [简体中文](README_zh.md)
 

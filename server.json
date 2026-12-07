@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.real-Xuan/dlpreflight",
+  "title": "DLPreflight",
+  "description": "Preflight checks and runtime diagnostics for PyTorch and deep learning datasets.",
+  "repository": {
+    "url": "https://github.com/real-Xuan/DLTools",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "dlpreflight",
+      "version": "0.2.1",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp",
+          "description": "Start the DLPreflight MCP server over stdio."
+        }
+      ]
+    }
+  ]
+}
