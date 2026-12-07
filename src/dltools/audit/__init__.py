@@ -1,6 +1,49 @@
 """Dataset audit context and rules."""
 
+from pathlib import Path
+
+from dltools.core import Report, RuleRegistry, run_rules
+
 from .context import AuditContext, SampleRecord
 from .image_rules import DATA001_RULE, check_corrupt_files
+from .label_rules import DATA004_RULE
+from .leakage_rules import DATA002_RULE
 
-__all__ = ["AuditContext", "SampleRecord", "DATA001_RULE", "check_corrupt_files"]
+
+def get_audit_registry() -> RuleRegistry:
+    """Return a registry containing the built-in dataset audit rules."""
+    registry = RuleRegistry()
+    for rule in (DATA001_RULE, DATA002_RULE, DATA004_RULE):
+        registry.register(rule)
+    return registry
+
+
+def audit_dataset(
+    path: str | Path,
+    *,
+    include: set[str] | None = None,
+    exclude: set[str] | None = None,
+    fail_fast: bool = False,
+) -> Report:
+    """Run selected built-in audit rules against a dataset directory."""
+    root = Path(path)
+    context = AuditContext(root)
+    rules = get_audit_registry().list(scope="audit", include=include, exclude=exclude)
+    return run_rules(
+        rules,
+        target=str(root),
+        scope="audit",
+        context=context,
+        fail_fast=fail_fast,
+    )
+
+__all__ = [
+    "AuditContext",
+    "SampleRecord",
+    "DATA001_RULE",
+    "DATA002_RULE",
+    "DATA004_RULE",
+    "check_corrupt_files",
+    "get_audit_registry",
+    "audit_dataset",
+]
