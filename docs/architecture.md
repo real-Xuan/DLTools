@@ -1,0 +1,70 @@
+# DLTools Architecture
+
+## 1. Product Positioning
+
+DLTools is **Preflight Checks & Diagnostics for Deep Learning** — a zero-lock-in sidecar tool that sits alongside any PyTorch / ML workflow. Instead of replacing training frameworks, DLTools catches silent failure modes **before** and **during** GPU runs:
+
+1. **Audit (`DATA001`–`DATA007`)**: Offline dataset checks (corrupt files, cross-split leakage, class imbalance, format/numeric anomalies) with zero PyTorch dependency.
+2. **Preflight (`MODEL001`–`MODEL005`)**: 10-second pre-training sanity suite (1-batch overfit, initial loss sanity, gradient flow, max safe batch size, DataLoader IO bottleneck).
+3. **Doctor (`DOCTOR`)**: Non-invasive training-time helpers (LR range test, NaN/explosion watchdog).
+4. **MCP Server**: Exposes `audit`, `preflight`, and `find_lr` as tools for AI coding agents.
+
+---
+
+## 2. Module Layout
+
+```text
+src/dltools/
+├── core/
+│   ├── report.py     # Severity, Finding, Report (stdlib only)
+│   ├── rule.py       # RuleSpec, RuleRegistry (stdlib only)
+│   ├── runner.py     # run_rules() sequential executor with timings & fail-fast (stdlib only)
+│   └── render.py     # Rich terminal & single-file HTML renderer (M1 / T04)
+├── audit/            # Dataset quality & anti-leakage rules (M1)
+├── preflight/        # PyTorch pre-training sanity checks (M2)
+├── doctor/           # LR finder & training watchdog (M3)
+├── mcp_server.py     # MCP tool bridge (M3)
+├── utils/
+│   └── optional.py   # Lazy optional dependency loader
+└── cli.py            # Typer CLI entrypoint
+```
+
+---
+
+## 3. Rule Taxonomy
+
+| Code | Scope | Description | Milestone |
+| :--- | :--- | :--- | :--- |
+| `DATA001` | `audit` | Corrupt, zero-byte, or unreadable image/data files | M1 (`T01`) |
+| `DATA002` | `audit` | Exact (SHA-256) & near-duplicate (dHash) cross-split leakage | M1 (`T02`) |
+| `DATA003` | `audit` | Image mode/channel & extreme resolution outliers | M1+ |
+| `DATA004` | `audit` | Class imbalance ratio, empty classes, singleton classes | M1 (`T03`) |
+| `DATA005` | `audit` | Orphan/unlabeled files or missing split directories | M1+ |
+| `DATA006` | `audit` | Array/CSV NaN, Inf, or constant feature columns | M1+ |
+| `DATA007` | `audit` | Train vs. val feature distribution drift | M1+ |
+| `MODEL001` | `preflight` | 1-batch overfit smoke test (verifies model can learn) | M2 |
+| `MODEL002` | `preflight` | Initial loss sanity vs. theoretical random baseline ($\ln C$) | M2 |
+| `MODEL003` | `preflight` | Gradient flow & dead/frozen parameter check | M2 |
+| `MODEL004` | `preflight` | Binary search for max OOM-safe `batch_size` | M2 |
+| `MODEL005` | `preflight` | DataLoader IO throughput vs. model step latency | M2 |
+| `DOCTOR001` | `doctor` | LR Range Test (`find_lr`) | M3 |
+| `DOCTOR002` | `doctor` | Non-invasive NaN/explosion layer watchdog (`watch`) | M3 |
+
+---
+
+## 4. Dependency Tiers
+
+- **Core library (`dltools.core`)**: Python >= 3.10 standard library only.
+- **Default CLI install (`dltools`)**: `numpy`, `rich`, `typer`.
+- **Optional extras**:
+  - `dltools[vision]`: `pillow` (image decoding & perceptual hashing)
+  - `dltools[torch]`: `torch` (`preflight` & `doctor`)
+  - `dltools[mcp]`: `mcp` (Agent/MCP server)
+
+---
+
+## 5. AI Development Workflow
+
+1. **Architect (Spec Author)**: Produces an atomic spec in `docs/specs/Txx-*.md` specifying exact target files, function signatures, edge cases, and `pytest` acceptance criteria.
+2. **GitHub Copilot Cloud Coding Agent (Primary Issue-to-PR Builder & Reviewer)**: Receives an Issue linked to `docs/specs/Txx-*.md`, bootstraps via `.github/workflows/copilot-setup-steps.yml`, implements the module + `pytest` tests within `Allowed Files`, verifies `ruff check .` + `pytest`, and enforces `.github/copilot-instructions.md` during PR review.
+3. **Local Gemma via `dsh` (Optional Offline / Quota-Saving Prototype Path)**: Can execute the same atomic `docs/specs/Txx-*.md` specs locally when conserving cloud quota or prototyping offline, before submitting PRs to CI + Copilot Review.
