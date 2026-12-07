@@ -9,6 +9,12 @@
 
 [English](README.md) | 简体中文
 
+## 30 秒埋雷演示效果
+
+[docs/assets/demo-terminal.svg]
+
+一行命令本地复现全部 5 个典型暗雷：`python examples/demo_sabotage.py`
+
 ## 为什么需要 DLTools？（核心价值）
 
 大多数深度学习训练翻车并不会在第一步报错退出，而是**跑了几小时 GPU 才暴露的“静默失败”**：
