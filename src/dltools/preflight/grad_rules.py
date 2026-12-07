@@ -94,14 +94,20 @@ def check_gradient_flow(
             f"Found {counts['non_finite']} non-finite and "
             f"{counts['missing_grad']} missing parameter gradients."
         )
-        fix_hint = "Check the loss and model graph; ensure every trainable parameter contributes to the loss."
+        fix_hint = (
+            "Check the loss and model graph; ensure every trainable parameter "
+            "contributes to the loss."
+        )
     elif counts["dead_grad"] or counts["exploding_grad"]:
         severity = Severity.WARN
         summary = (
             f"Found {counts['dead_grad']} dead and "
             f"{counts['exploding_grad']} exploding parameter gradients."
         )
-        fix_hint = "Review activation saturation, initialization, loss scaling, and learning-rate settings."
+        fix_hint = (
+            "Review activation saturation, initialization, loss scaling, "
+            "and learning-rate settings."
+        )
     else:
         severity = Severity.PASS
         summary = f"All {len(parameters)} trainable parameters have finite, healthy gradients."
