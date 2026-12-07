@@ -1,90 +1,182 @@
 # DLTools
 
-**深度学习起飞前安检仪与训练听诊器。**  
-*在烧显卡前揪出数据泄漏、坏样本、显存 OOM 与模型静默 Bug。零侵入兼容任意 PyTorch 工作流，并原生支持 AI Coding Agent (MCP)。*
+**深度学习起飞前安检仪与训练听诊器。**
+*在烧显卡前揪出数据泄漏、坏样本、显存 OOM 与模型静默 Bug。零侵入兼容任意 PyTorch 工作流，并原生支持 AI Coding Agent（MCP）。*
+
+[[https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white]](https://www.python.org/)
+[[https://img.shields.io/badge/license-MIT-green]](https://opensource.org/licenses/MIT)
+[[https://img.shields.io/badge/version-0.2.0a0-blue]](https://github.com/real-Xuan/DLTools)
 
 [English](README.md) | 简体中文
 
----
+## 为什么需要 DLTools？（核心价值）
 
-## 为什么需要 DLTools？
+大多数深度学习训练翻车并不会在第一步报错退出，而是**跑了几小时 GPU 才暴露的“静默失败”**：
 
-大多数深度学习训练翻车并不会直接报错退出，而是“静默失败”：
+| 常见静默翻车 | 传统痛点 | DLTools 如何在开训前几秒拦截 |
+| :--- | :--- | :--- |
+| **跨划分数据泄漏** | 重复或微调过的图片从 `train/` 混进 `val/`，验证集指标虚高。 | `DATA002` 流式计算 SHA-256 + 64 位感知哈希 dHash，精准抓出精确与近似泄漏对。 |
+| **损坏 / 空文件** | 一张 0 字节或截断图片，跑到第 12 个 epoch 凌晨崩溃。 | `DATA001` 训练前逐文件扫描校验，无需安装 PyTorch。 |
+| **模型断流 / 学不动** | 权重误冻结、Loss 断图、死神经元，白烧显卡一整晚。 | `MODEL001`–`MODEL003` 自动跑 1-batch 过拟合、$\ln C$ 初始 Loss 基线与全参数梯度流检查。 |
+| **显存 OOM / GPU 饿死** | `batch_size` 凭感觉填导致中途 OOM，或 DataLoader 太慢拖垮吞吐。 | `MODEL004`–`MODEL005` 二分探测最大安全 `batch_size` 并量化 IO 与计算耗时占比。 |
+| **学习率失控 / 突发 NaN** | Loss 突然变 `NaN`，完全不知道哪一层先炸。 | `find_lr()` 零污染探测推荐学习率；`with watch(model):` 精确锁定首个异常层与阶段。 |
 
-- 几张重复样本从 `train/` 泄漏到了 `val/`，虚高指标直到上线才暴露；
-- 损坏图片或 `NaN` 特征跑到第 12 个 epoch 才突然崩溃；
-- 梯度断流或权重被误冻结，白烧 6 小时 GPU 却什么也没学到；
-- `batch_size` 凭感觉乱填，训到一半显存 OOM。
+**为什么做“伴生工具”而不是又一个训练框架？**
+你不需要为了用它重构代码或学习新的 `Trainer` 封装。DLTools 就像深度学习领域的 `ruff`，直接挂在你现有的 PyTorch / HuggingFace / 自定义训练脚本旁边，并严守三条工程底线：
 
-**DLTools** 的定位是**深度学习领域的 `ruff` + 伴生诊断基础设施**：你不需要为了用它重写训练框架，只需一条 CLI 命令或两行 Python 代码，就能把关键雷区拦在正式开训前。
+- **零状态污染**：所有 `preflight` 与 `find_lr` 探测均在 `preserve_state(model)` 内运行，退出时完整恢复权重、各子模块 `train()`/`eval()` 模式、`.grad` 以及 Python / NumPy / PyTorch / CUDA 随机数状态。
+- **核心纯标准库 & 扩展懒加载**：`dltools.core` 零外部依赖；`import dltools` 不会提前加载 `torch`、`PIL` 或 `mcp`。
+- **流式低内存 & 证据封顶**：数据集体检按 64 KiB 分块读取，所有 `evidence` 样本列表严格封顶，大数据集也不会撑爆内存或 JSON 报告。
 
----
+## 安装方式
 
-## 快速体验预览
+可直接从 GitHub 按需安装所需扩展：
 
 ```bash
-# 训练前一键体检数据集（无需安装 PyTorch）
-uvx dltools audit ./data --html report.html
+# 基础版（CLI + 数据集体检，无需 PyTorch）
+pip install "git+https://github.com/real-Xuan/DLTools.git"
 
-# 或按需安装视觉 / PyTorch / MCP 扩展
-pip install "dltools[vision,torch]"
+# 开启图像解码与感知哈希（Pillow）
+pip install "dltools[vision] @ git+https://github.com/real-Xuan/DLTools.git"
+
+# 开启 PyTorch 起飞安检与训练听诊
+pip install "dltools[torch] @ git+https://github.com/real-Xuan/DLTools.git"
+
+# 全量安装（Vision + PyTorch + MCP Server）
+pip install "dltools[all] @ git+https://github.com/real-Xuan/DLTools.git"
 ```
 
-### 2 行接入现有 PyTorch 训练循环
+## 快速上手（怎么用）
+
+### 1. 训练前一键体检数据集（CLI，无需安装 PyTorch）
+
+支持标准划分/类别目录结构（自动识别 `train/`、`val/` 或 `valid/`、`test/`，也支持无划分平铺目录）：
+
+```text
+data/
+├── train/
+│   ├── cat/  (001.jpg, ...)
+│   └── dog/  (002.jpg, ...)
+└── val/
+    ├── cat/  (003.jpg, ...)
+    └── dog/  (004.jpg, ...)
+```
+
+命令行直接运行体检、导出可分享的单文件 HTML 报告，或在 CI 中输出纯 JSON：
+
+```bash
+# 终端高亮表格 + 导出离线单文件 HTML 报告
+dltools audit ./data --html report.html
+
+# CI 流水线模式（纯 JSON 输出；通过返回退出码 0，存在 ERROR 返回 1）
+dltools audit ./data --format json --fail-fast
+
+# 按需指定或排除规则
+dltools audit ./data --include DATA001 --include DATA002
+dltools audit ./data --exclude DATA004
+
+# 查看所有已注册的内置规则（支持按阶段过滤）
+dltools rules
+dltools rules --scope preflight
+```
+
+### 2. 2 行接入 PyTorch 起飞前安检
+
+在正式训练循环前加上两行代码即可完成 5 项安检，跑完后模型权重、模式与随机数状态丝毫不变：
+
+```python
+import dltools
+from dltools.core.render import render_terminal, write_html_report
+
+report = dltools.preflight(model, train_loader, loss_fn)
+render_terminal(report)
+write_html_report(report, "preflight-report.html")
+
+assert report.passed, report.to_json()
+```
+
+如果只想跑部分规则，或你的 DataLoader 返回 `dict`（如 HuggingFace 格式），传入 `include` 和 `batch_unpacker` 即可：
+
+```python
+report = dltools.preflight(
+    model,
+    train_loader,
+    loss_fn,
+    include={"MODEL001", "MODEL003", "MODEL004"},
+    batch_unpacker=lambda batch: (batch["input_ids"], batch["labels"]),
+    fail_fast=True,
+)
+```
+
+### 3. 训练期听诊：学习率探测 & 实时层间 NaN 监控
 
 ```python
 import dltools
 
-# 10 秒起飞前安检：最大安全 batch_size、1-batch 过拟合、梯度流、IO 瓶颈
-report = dltools.preflight(model, train_loader, loss_fn)
-assert report.passed, report.to_json()
+# 1) 无污染学习率范围测试（自动恢复模型权重与 RNG）
+lr_res = dltools.find_lr(model, train_loader, loss_fn, min_lr=1e-6, max_lr=1.0)
+print("推荐初始学习率:", lr_res.suggested_lr)
 
-# 学习率范围探测与实时 NaN 听诊
-lr_suggestion = dltools.find_lr(model, train_loader, loss_fn)
-with dltools.watch(model):
-    train_one_epoch(...)
+# 2) 实时挂钩监控前向/反向每一层，退出 with 块自动卸载全部 hook
+with dltools.watch(model, max_abs=1e6, raise_on_error=False) as wd:
+    for x, y in train_loader:
+        loss = loss_fn(model(x), y)
+        loss.backward()
+
+if not wd.to_report().passed:
+    print(wd.to_report().to_json())  # 精确输出步数、前/反向阶段、异常层名与幅值
 ```
 
-### AI Agent / MCP 原生集成
+### 4. 原生 AI Coding Agent / MCP 集成
+
+启动内置 MCP Server，让 Cursor、Claude Code、Copilot 等 Agent 直接调用数据集体检与规则查询工具：
 
 ```bash
-# 启动 MCP Server，向编程 Agent 提供数据集审计与规则列表
 dltools mcp
 ```
 
----
+MCP 客户端配置示例（`stdio`）：
 
-## 内置规则与路线图
+```json
+{
+  "mcpServers": {
+    "dltools": {
+      "command": "dltools",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+## 内置规则全景表
 
 | 规则编号 | 阶段 | 检查内容 | 状态 |
 | :--- | :--- | :--- | :--- |
-| `DATA001` | `audit` | 空文件、截断或无法解码的损坏图像/数据 | M1（已实现） |
-| `DATA002` | `audit` | 跨划分（`train`/`val`/`test`）精确与感知哈希泄漏检测 | M1（已实现） |
-| `DATA003` | `audit` | 图像通道/模式异常与极端分辨率离群值 | M1+ |
-| `DATA004` | `audit` | 类别严重不平衡、空类别与单样本类别告警 | M1（已实现） |
-| `DATA006` | `audit` | 数组/CSV 中的 `NaN`、`Inf` 与常量特征列 | M1+ |
-| `MODEL001` | `preflight` | 1-batch 过拟合冒烟测试（验证模型能学下去） | M2（已实现） |
-| `MODEL002` | `preflight` | 初始 Loss 与理论随机基线（$\ln C$）偏离检测 | M2（已实现） |
-| `MODEL003` | `preflight` | 梯度流与死神经元/未更新参数检测 | M2（已实现） |
-| `MODEL004` | `preflight` | 二分探测不 OOM 的最大安全 `batch_size` | M2（已实现） |
-| `MODEL005` | `preflight` | DataLoader IO 吞吐与前向耗时对比（排查 GPU 饿死） | M2（已实现） |
-| `DOCTOR001` | `doctor` | 学习率范围测试（`find_lr`） | M3（已实现） |
-| `DOCTOR002` | `doctor` | 训练中实时层间 NaN/梯度爆炸定位（`watch`） | M3（已实现） |
-| `dltools mcp` | `mcp` | 为编程 Agent 提供数据集审计与规则列表 | M3（已实现） |
+| `DATA001` | `audit` | 空文件、截断或无法解码的损坏图像/数据（Pillow + 魔数降级） | 已实现 |
+| `DATA002` | `audit` | 跨划分（`train`/`val`/`test`）SHA-256 精确与 dHash 近似泄漏检测 | 已实现 |
+| `DATA004` | `audit` | 类别严重不平衡比例、空类别目录与单样本类别告警 | 已实现 |
+| `MODEL001` | `preflight` | 1-batch 过拟合冒烟测试（验证模型能真正学下去） | 已实现 |
+| `MODEL002` | `preflight` | 初始 Loss 有限性及与理论随机基线（$\ln C$）偏离检查 | 已实现 |
+| `MODEL003` | `preflight` | 梯度流检查：`NaN`/`Inf`、断流（`grad is None`）、死梯度与梯度爆炸 | 已实现 |
+| `MODEL004` | `preflight` | 指数扩张 + 二分探测不 OOM 的最大安全 `batch_size` | 已实现 |
+| `MODEL005` | `preflight` | DataLoader IO 耗时与前向/反向计算耗时占比分析 | 已实现 |
+| `DOCTOR001` | `doctor` | 零污染指数学习率范围测试（`find_lr`） | 已实现 |
+| `DOCTOR002` | `doctor` | 训练期前向/反向层间 `NaN`/`Inf`/爆炸实时听诊器（`watch`） | 已实现 |
+| `DATA003` | `audit` | 图像通道/模式异常与极端分辨率离群值 | 规划中（v0.3） |
+| `DATA006` | `audit` | 表格 CSV/NumPy 中的 `NaN`、`Inf` 与常量特征列 | 规划中（v0.3） |
 
-> **已交付里程碑**：M1 数据集审计、M2 PyTorch 起飞前检查，以及 M3 训练诊断与可选 MCP Server 均已实现。
-
----
-
-## 本地开发
+## 本地开发与测试
 
 ```bash
-pip install -e ".[dev]"
+git clone https://github.com/real-Xuan/DLTools.git
+cd DLTools
+pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
+pip install -e ".[dev,vision]"
 ruff check .
 pytest
 ```
 
-架构设计与三角色开发协作流程请查看 [docs/architecture.md](docs/architecture.md) 与 [docs/specs/](docs/specs/)。
+核心规则引擎设计与原子任务开发流程请查看 [docs/architecture.md](docs/architecture.md) 与 [docs/specs/](docs/specs/)。
 
 ## 许可证
 
