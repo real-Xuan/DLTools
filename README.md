@@ -3,15 +3,15 @@
 **Preflight checks & runtime diagnostics for deep learning.**
 *Catch dataset leakage, corrupt files, VRAM OOM, and silent training bugs BEFORE you burn GPU hours — zero lock-in for any PyTorch workflow, with native MCP support for AI coding agents.*
 
-[[https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white]](https://www.python.org/)
-[[https://img.shields.io/badge/license-MIT-green]](https://opensource.org/licenses/MIT)
-[[https://img.shields.io/badge/version-0.2.0a0-blue]](https://github.com/real-Xuan/DLTools)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
+[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.0a0-blue)](https://github.com/real-Xuan/DLTools)
 
 English | [简体中文](README_zh.md)
 
 ## 30-Second Sabotage Demo
 
-[docs/assets/demo-terminal.svg]
+![DLTools 30-second sabotage demo terminal output](docs/assets/demo-terminal.svg)
 
 Reproduce all 5 planted bugs locally in one command: `python examples/demo_sabotage.py`
 

@@ -1,0 +1,34 @@
+# AGENTS.md — Instructions for AI Coding Agents
+
+This repository provides **DLTools**, a zero-lock-in preflight linter and runtime diagnostic toolkit for PyTorch and deep learning datasets.
+
+## How Agents Should Use DLTools in User Projects
+
+1. **Before running any training script**, run dataset audit in JSON mode so findings are machine-readable:
+   ```bash
+   dltools audit <dataset_dir> --format json
+   ```
+   Check `report["ok"]` and inspect `findings` (`rule_id`, `severity`, `message`, `evidence`). Fix `ERROR`-level issues (corrupt files `DATA001`, train/val leakage `DATA002`) before training.
+
+2. **Before long GPU runs**, insert a non-invasive preflight check in Python:
+   ```python
+   import dltools
+   report = dltools.preflight(model, sample_batch, loss_fn=loss_fn)
+   assert report.ok, report.to_dict()
+   ```
+   `dltools.preflight()` restores model weights, `.grad`, `training`/`eval` mode, and RNG states automatically.
+
+3. **When training diverges or produces NaN loss**, wrap the step with `dltools.watch(model)` (`DOCTOR002`) or run `dltools.find_lr(...)` (`DOCTOR001`) instead of guessing hyperparameters.
+
+4. **Via MCP**: If connected to `dltools mcp`, call `tool_list_rules` to discover active checks and `tool_audit_dataset` to inspect local datasets directly.
+
+## Repository Architecture Guardrails (For Contributors & Agents Editing This Repo)
+
+- `src/dltools/core/` (`report.py`, `rule.py`, `runner.py`) MUST stay pure Python stdlib with zero third-party dependencies.
+- `preflight` and `doctor` rules MUST NOT mutate user model weights, `.grad`, `training` mode, or RNG state.
+- `audit` rules MUST stream files and cap `evidence` payloads to avoid memory spikes on large datasets.
+- Run verification before finishing any change:
+  ```bash
+  ruff check src tests
+  pytest -q
+  ```
