@@ -55,13 +55,7 @@ def find_lr(
         )
 
     torch = optional_import("torch", "pip install dltools[torch]")
-    ctx = PreflightContext(
-        model=model,
-        dataloader=dataloader,
-        loss_fn=loss_fn,
-        device=device,
-        batch_unpacker=batch_unpacker,
-    )
+    ctx = PreflightContext(model, dataloader, loss_fn, device=device, batch_unpacker=batch_unpacker)
     lrs: list[float] = []
     losses: list[float] = []
     stopped_early = False
@@ -70,14 +64,12 @@ def find_lr(
         parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
         if not parameters:
             return _error_result("The model has no trainable parameters.", lrs, losses)
-
         optimizer = torch.optim.AdamW(parameters, lr=min_lr)
         iterator = iter(dataloader)
         one_shot = iterator is dataloader
         cached_batches: list[Any] = []
         model.train()
         best_loss: float | None = None
-
         for step in range(num_steps):
             try:
                 batch = next(iterator)
@@ -100,7 +92,6 @@ def find_lr(
                 batch = batch_unpacker(batch)
             if not isinstance(batch, (tuple, list)) or len(batch) != 2:
                 raise ValueError("A batch must contain exactly (inputs, targets)")
-
             lr = min_lr * (max_lr / min_lr) ** (step / (num_steps - 1))
             for group in optimizer.param_groups:
                 group["lr"] = lr
@@ -111,7 +102,6 @@ def find_lr(
             if not bool(torch.isfinite(raw_loss).all().item()):
                 stopped_early = True
                 break
-
             raw_value = float(raw_loss.detach().item())
             smooth = (
                 raw_value
@@ -141,7 +131,7 @@ def find_lr(
         summary = "Loss did not decrease during the learning rate sweep."
         fix_hint = "Review the model, loss function, data, and learning-rate range."
     else:
-        is_monotonic = all(right <= left for left, right in zip(losses, losses[1:]))
+        is_monotonic = all(right <= left for left, right in zip(losses, losses[1:], strict=False))
         if is_monotonic:
             suggested_lr = min_loss_lr / 10.0
         else:
@@ -172,10 +162,7 @@ def find_lr(
 
 
 def _error_result(
-    summary: str,
-    lrs: list[float],
-    losses: list[float],
-    stopped_early: bool = False,
+    summary: str, lrs: list[float], losses: list[float], stopped_early: bool = False
 ) -> LRFinderResult:
     finding = Finding(
         code="DOCTOR001",
@@ -184,8 +171,6 @@ def _error_result(
         summary=summary,
         evidence={
             "suggested_lr": None,
-            "min_loss_lr": None,
-            "min_loss": None,
             "steps_run": len(losses),
             "stopped_early": stopped_early,
         },

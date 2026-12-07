@@ -36,6 +36,19 @@ def test_lr_sweep_suggests_rate_and_cycles_short_dataloader():
     assert result.finding.evidence["steps_run"] == len(result.losses)
 
 
+def test_lr_sweep_cycles_single_use_dataloader():
+    result = find_lr(
+        make_model(),
+        iter(make_data()),
+        torch.nn.MSELoss(),
+        min_lr=1e-5,
+        max_lr=1e-4,
+        num_steps=5,
+    )
+
+    assert len(result.losses) == 5
+
+
 def test_lr_sweep_restores_model_state_gradients_modes_and_rng():
     model = torch.nn.Sequential(torch.nn.Linear(2, 3), torch.nn.Dropout(), torch.nn.Linear(3, 1))
     model.eval()
@@ -83,6 +96,18 @@ def test_frozen_model_is_an_error():
     result = find_lr(model, make_data(), torch.nn.MSELoss(), num_steps=5)
 
     assert result.finding.severity is Severity.ERROR
+    assert result.suggested_lr is None
+
+
+def test_loss_that_never_decreases_is_a_warning():
+    result = find_lr(
+        make_model(),
+        make_data(),
+        lambda outputs, targets: outputs.sum() * 0.0 + 1.0,
+        num_steps=5,
+    )
+
+    assert result.finding.severity is Severity.WARN
     assert result.suggested_lr is None
 
 
