@@ -136,8 +136,11 @@ def tool_list_rules(scope: str | None = None) -> list[dict[str, str]]:
 
 
 def build_mcp_server(name: str = "dlpreflight") -> Any:
-    fastmcp = optional_import("mcp.server.fastmcp", _MCP_INSTALL_HINT)
-    server = fastmcp.FastMCP(name)
+    try:
+        server_cls = optional_import("mcp.server.mcpserver", _MCP_INSTALL_HINT).MCPServer
+    except (ImportError, AttributeError):
+        server_cls = optional_import("mcp.server.fastmcp", _MCP_INSTALL_HINT).FastMCP
+    server = server_cls(name)
     server.tool()(tool_audit_dataset)
     server.tool()(tool_run_preflight)
     server.tool()(tool_list_rules)
