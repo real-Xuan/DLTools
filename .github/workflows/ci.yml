@@ -34,5 +34,5 @@ jobs:
 
       - name: Build package sanity check
         run: |
-          pip install --no-build-isolation --no-deps .
+          pip install --no-deps .
           dltools --version
