@@ -72,7 +72,7 @@ def render_terminal(report: Report, *, console: Any | None = None) -> None:
 
     if console is None:
         console = console_module.Console()  # type: ignore[attr-defined]
-    table = table_module.Table(title=f"DLTools audit: {report.target}")  # type: ignore[attr-defined]
+    table = table_module.Table(title=f"DLTools {report.scope}: {report.target}")  # type: ignore[attr-defined]
     table.add_column("Code", style="cyan", no_wrap=True)
     table.add_column("Status", style="bold")
     table.add_column("Finding")

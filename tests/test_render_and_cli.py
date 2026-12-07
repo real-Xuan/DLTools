@@ -1,13 +1,40 @@
 from __future__ import annotations
 
 import json
+from io import StringIO
 from pathlib import Path
 
 import pytest
 
 from dltools.audit import audit_dataset, get_audit_registry
 from dltools.core import Finding, Report, Severity
-from dltools.core.render import render_html, write_html_report
+from dltools.core.render import render_html, render_terminal, write_html_report
+
+
+def test_render_terminal_uses_report_scope_in_title() -> None:
+    rich_console = pytest.importorskip("rich.console")
+    output = StringIO()
+    console = rich_console.Console(file=output)
+    report = Report(target="MyModel", scope="preflight")
+
+    render_terminal(report, console=console)
+
+    assert "DLTools preflight: MyModel" in output.getvalue()
+
+
+def test_cli_preflight_prints_python_api_guidance() -> None:
+    try:
+        from typer.testing import CliRunner
+    except ImportError:
+        pytest.skip("Typer is unavailable")
+
+    from dltools.cli import build_app
+
+    result = CliRunner().invoke(build_app(), ["preflight"])
+
+    assert result.exit_code == 0
+    assert "dltools.preflight" in result.output
+    assert "M2 pending" not in result.output
 
 
 def test_render_html_is_standalone_and_escapes_user_content() -> None:
