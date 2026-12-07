@@ -27,7 +27,7 @@ def test_tool_list_rules_combines_sorted_scopes() -> None:
     rules = tool_list_rules()
 
     assert [rule["code"] for rule in rules] == sorted(rule["code"] for rule in rules)
-    assert {rule["scope"] for rule in rules} == {"audit", "preflight"}
+    assert {rule["scope"] for rule in rules} == {"audit", "preflight", "doctor"}
     assert [rule["code"] for rule in tool_list_rules(scope="preflight")] == [
         "MODEL001",
         "MODEL002",
@@ -35,6 +35,7 @@ def test_tool_list_rules_combines_sorted_scopes() -> None:
         "MODEL004",
         "MODEL005",
     ]
+    assert [rule["code"] for rule in tool_list_rules(scope="doctor")] == ["DOCTOR001"]
 
 
 def test_tool_list_rules_rejects_unknown_scope() -> None:
@@ -90,6 +91,17 @@ def test_cli_rules_lists_preflight_rules() -> None:
 
     assert result.exit_code == 0
     assert all(f"MODEL00{number}" in result.stdout for number in range(1, 6))
+
+
+def test_cli_rules_lists_doctor_rules() -> None:
+    from typer.testing import CliRunner
+
+    from dltools.cli import build_app
+
+    result = CliRunner().invoke(build_app(), ["rules", "--scope", "doctor"])
+
+    assert result.exit_code == 0
+    assert "DOCTOR001" in result.stdout
 
 
 def test_cli_mcp_missing_dependency_exits_cleanly(monkeypatch) -> None:
