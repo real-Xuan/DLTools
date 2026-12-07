@@ -4,57 +4,59 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dltools"
-version = "0.1.0"
-description = "Deep Learning Tools: preprocessing and postprocessing toolkit for multi-domain ML workloads."
+version = "0.2.0a0"
+description = "Preflight checks and runtime diagnostics for deep learning — catch dataset leakage, OOM, and silent training bugs before burning GPU hours."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "DLTools Contributors" }]
-keywords = ["deep-learning", "cv", "radar", "toolkit", "preprocessing"]
+keywords = [
+  "deep-learning",
+  "pytorch",
+  "linter",
+  "diagnostics",
+  "preflight",
+  "data-quality",
+  "mlops",
+  "mcp",
+]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
   "numpy>=1.24",
-  "scipy>=1.10",
-  "tqdm>=4.66",
   "rich>=13.7",
+  "typer>=0.12",
 ]
 
 [project.optional-dependencies]
-cv = [
-  "opencv-python>=4.9",
+vision = [
   "pillow>=10.0",
-  "albumentations>=1.4",
-  "scikit-image>=0.22",
 ]
-radar = [
-  "readgssi>=0.0.24",
-  "h5py>=3.10",
+torch = [
+  "torch>=2.1",
 ]
-nlp = [
-  "nltk>=3.8",
-  "jieba>=0.42",
-]
-audio = [
-  "librosa>=0.10",
-  "soundfile>=0.12",
-]
-timeseries = [
-  "pandas>=2.2",
-  "scikit-learn>=1.4",
+mcp = [
+  "mcp>=1.0",
 ]
 dev = [
   "pytest>=8.1",
   "pytest-cov>=5.0",
-  "ruff>=0.4.0",
+  "ruff>=0.6.0",
 ]
 all = [
-  "dltools[cv,radar,nlp,audio,timeseries,dev]",
+  "dltools[vision,torch,mcp]",
 ]
+
+[project.scripts]
+dltools = "dltools.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dltools"]
@@ -67,3 +69,6 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

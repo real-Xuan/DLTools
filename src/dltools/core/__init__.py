@@ -1,5 +1,14 @@
-"""Core utilities for composable processing."""
+"""Zero-dependency core rule engine contracts for DLTools."""
 
-from .pipeline import Operator, Pipeline
+from .report import Finding, Report, Severity
+from .rule import RuleRegistry, RuleSpec
+from .runner import run_rules
 
-__all__ = ["Operator", "Pipeline"]
+__all__ = [
+    "Finding",
+    "Report",
+    "RuleRegistry",
+    "RuleSpec",
+    "Severity",
+    "run_rules",
+]

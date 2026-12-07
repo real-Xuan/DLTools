@@ -1,6 +1,13 @@
-"""DLTools public package entrypoint."""
+"""DLTools: Preflight checks and runtime diagnostics for deep learning."""
 
-from . import audio, core, cv, nlp, radar, signal, timeseries, utils
+from .core import Finding, Report, RuleRegistry, RuleSpec, Severity, run_rules
 
-__all__ = ["core", "cv", "radar", "signal", "timeseries", "nlp", "audio", "utils"]
-__version__ = "0.1.0"
+__all__ = [
+    "Finding",
+    "Report",
+    "RuleRegistry",
+    "RuleSpec",
+    "Severity",
+    "run_rules",
+]
+__version__ = "0.2.0a0"
