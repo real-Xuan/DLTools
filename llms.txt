@@ -18,7 +18,7 @@ Python: >=3.10
 ```bash
 pip install dlpreflight
 # With optional extras: vision, torch, mcp, all
-pip install "dlpreflight[all]"  # or zero-install MCP: uvx --from "dlpreflight[mcp]" dlpreflight mcp
+pip install "dlpreflight[all]"  # or zero-install MCP: uvx dlpreflight mcp
 ```
 
 ## CLI Commands

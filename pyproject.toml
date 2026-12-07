@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dlpreflight"
-version = "0.2.0"
+version = "0.2.1"
 description = "Preflight checks and runtime diagnostics for deep learning — catch dataset leakage, OOM, and silent training bugs before burning GPU hours."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -34,6 +34,7 @@ dependencies = [
   "numpy>=1.24",
   "rich>=13.7",
   "typer>=0.12",
+  "mcp>=1.0",
 ]
 
 [project.optional-dependencies]
