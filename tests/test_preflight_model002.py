@@ -2,9 +2,9 @@ import math
 
 import pytest
 
-from dltools.core import Severity
-from dltools.preflight.context import PreflightContext
-from dltools.preflight.loss_rules import MODEL002_RULE, check_initial_loss
+from dlpreflight.core import Severity
+from dlpreflight.preflight.context import PreflightContext
+from dlpreflight.preflight.loss_rules import MODEL002_RULE, check_initial_loss
 
 torch = pytest.importorskip("torch")
 

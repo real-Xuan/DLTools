@@ -1,4 +1,4 @@
-"""30-second DLTools sabotage demo: plants 5 silent bugs and catches all of them."""
+"""30-second DLPreflight sabotage demo: plants 5 silent bugs and catches all of them."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from pathlib import Path
 
 from rich.console import Console
 
-import dltools
-from dltools.core.render import render_terminal
+import dlpreflight
+from dlpreflight.core.render import render_terminal
 
 
 def _make_png(color: tuple[int, int, int]) -> bytes:
@@ -50,7 +50,7 @@ def run_demo(save_svg: Path | None = None) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         data_root = Path(tmp) / "demo_dataset"
         build_sabotaged_dataset(data_root)
-        audit_report = dltools.audit_dataset(data_root)
+        audit_report = dlpreflight.audit_dataset(data_root)
         audit_report.target = "./demo_dataset"
         render_terminal(audit_report, console=console)
 
@@ -78,7 +78,7 @@ def run_demo(save_svg: Path | None = None) -> None:
     loader = [batch, batch, batch]
 
     console.print()
-    preflight_report = dltools.preflight(model, loader, torch.nn.CrossEntropyLoss())
+    preflight_report = dlpreflight.preflight(model, loader, torch.nn.CrossEntropyLoss())
     render_terminal(preflight_report, console=console)
 
     unchanged = all(
@@ -94,7 +94,7 @@ def run_demo(save_svg: Path | None = None) -> None:
             return x * float("nan")
 
     broken = torch.nn.Sequential(torch.nn.Linear(4, 4), NanSpike())
-    with dltools.watch(broken) as wd:
+    with dlpreflight.watch(broken) as wd:
         broken(torch.ones(2, 4))
     ev = wd.events[0]
     console.print(
@@ -104,7 +104,7 @@ def run_demo(save_svg: Path | None = None) -> None:
 
     if save_svg is not None:
         save_svg.parent.mkdir(parents=True, exist_ok=True)
-        console.save_svg(str(save_svg), title="DLTools — 30s Sabotage Demo")
+        console.save_svg(str(save_svg), title="DLPreflight — 30s Sabotage Demo")
 
 
 if __name__ == "__main__":

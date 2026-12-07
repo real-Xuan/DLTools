@@ -2,9 +2,9 @@ import random
 
 import pytest
 
-from dltools.core import Severity
-from dltools.preflight import PreflightContext
-from dltools.preflight.memory_rules import MODEL004_RULE, check_max_safe_batch_size
+from dlpreflight.core import Severity
+from dlpreflight.preflight import PreflightContext
+from dlpreflight.preflight.memory_rules import MODEL004_RULE, check_max_safe_batch_size
 
 torch = pytest.importorskip("torch")
 

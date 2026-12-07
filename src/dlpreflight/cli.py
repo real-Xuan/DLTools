@@ -3,16 +3,16 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-from dltools import __version__
-from dltools.audit import audit_dataset
-from dltools.utils import optional_import
+from dlpreflight import __version__
+from dlpreflight.audit import audit_dataset
+from dlpreflight.utils import optional_import
 
 
 def build_app() -> Any:
     """Build the Typer CLI application lazily so core imports stay stdlib-only."""
-    typer = optional_import("typer", "pip install dltools")
+    typer = optional_import("typer", "pip install dlpreflight")
     app = typer.Typer(
-        name="dltools",
+        name="dlpreflight",
         help="Preflight checks and runtime diagnostics for deep learning.",
         no_args_is_help=True,
     )
@@ -23,11 +23,11 @@ def build_app() -> Any:
             False,
             "--version",
             "-V",
-            help="Show DLTools version and exit.",
+            help="Show DLPreflight version and exit.",
         ),
     ) -> None:
         if version:
-            typer.echo(f"dltools {__version__}")
+            typer.echo(f"dlpreflight {__version__}")
             raise typer.Exit(code=0)
 
     @app.command()
@@ -61,7 +61,7 @@ def build_app() -> Any:
     ) -> None:
         """Audit dataset quality and cross-split leakage."""
         if output_format not in {"terminal", "json"}:
-            typer.echo("dltools: --format must be either 'terminal' or 'json'.", err=True)
+            typer.echo("dlpreflight: --format must be either 'terminal' or 'json'.", err=True)
             raise typer.Exit(code=2)
 
         try:
@@ -72,22 +72,22 @@ def build_app() -> Any:
                 fail_fast=fail_fast,
             )
         except (OSError, ValueError) as exc:
-            typer.echo(f"dltools: cannot audit dataset '{path}': {exc}", err=True)
+            typer.echo(f"dlpreflight: cannot audit dataset '{path}': {exc}", err=True)
             raise typer.Exit(code=2) from exc
 
         if html_path is not None:
             try:
-                from dltools.core.render import write_html_report
+                from dlpreflight.core.render import write_html_report
 
                 write_html_report(report, html_path)
             except OSError as exc:
-                typer.echo(f"dltools: cannot write HTML report '{html_path}': {exc}", err=True)
+                typer.echo(f"dlpreflight: cannot write HTML report '{html_path}': {exc}", err=True)
                 raise typer.Exit(code=2) from exc
 
         if output_format == "json":
             typer.echo(report.to_json())
         else:
-            from dltools.core.render import render_terminal
+            from dlpreflight.core.render import render_terminal
 
             render_terminal(report)
         if report.exit_code:
@@ -98,8 +98,8 @@ def build_app() -> Any:
         """Explain how to run PyTorch preflight checks."""
         typer.echo(
             "PyTorch preflight runs in Python via "
-            "`dltools.preflight(model, train_loader, loss_fn)`. "
-            "Use `dltools rules --scope preflight` to list available rules."
+            "`dlpreflight.preflight(model, train_loader, loss_fn)`. "
+            "Use `dlpreflight rules --scope preflight` to list available rules."
         )
 
     @app.command()
@@ -114,10 +114,10 @@ def build_app() -> Any:
         valid_scopes = {"audit", "preflight", "doctor"}
         if scope is not None and scope not in valid_scopes:
             valid = ", ".join(sorted(valid_scopes))
-            typer.echo(f"dltools: --scope must be one of: {valid}.", err=True)
+            typer.echo(f"dlpreflight: --scope must be one of: {valid}.", err=True)
             raise typer.Exit(code=2)
 
-        from dltools.mcp_server import tool_list_rules
+        from dlpreflight.mcp_server import tool_list_rules
 
         typer.echo(f"{'CODE':<10} {'SCOPE':<10} {'NAME':<24} DESCRIPTION")
         for rule in tool_list_rules(scope):
@@ -135,12 +135,12 @@ def build_app() -> Any:
         ),
     ) -> None:
         """Start the optional Model Context Protocol server."""
-        from dltools.mcp_server import serve_mcp
+        from dlpreflight.mcp_server import serve_mcp
 
         try:
             serve_mcp(transport=transport)
         except ImportError as exc:
-            typer.echo(f"dltools: {exc}", err=True)
+            typer.echo(f"dlpreflight: {exc}", err=True)
             raise typer.Exit(code=2) from exc
 
     return app
@@ -150,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint handling --version cleanly even without optional CLI extras."""
     args = sys.argv[1:] if argv is None else argv
     if args in (["--version"], ["-V"]):
-        print(f"dltools {__version__}")
+        print(f"dlpreflight {__version__}")
         return 0
 
     app = build_app()

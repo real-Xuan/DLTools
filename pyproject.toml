@@ -3,13 +3,13 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "dltools"
+name = "dlpreflight"
 version = "0.2.0a0"
 description = "Preflight checks and runtime diagnostics for deep learning — catch dataset leakage, OOM, and silent training bugs before burning GPU hours."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "DLTools Contributors" }]
+authors = [{ name = "DLPreflight Contributors" }]
 keywords = [
   "deep-learning",
   "pytorch",
@@ -52,14 +52,14 @@ dev = [
   "ruff>=0.6.0",
 ]
 all = [
-  "dltools[vision,torch,mcp]",
+  "dlpreflight[vision,torch,mcp]",
 ]
 
 [project.scripts]
-dltools = "dltools.cli:main"
+dlpreflight = "dlpreflight.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dltools"]
+packages = ["src/dlpreflight"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

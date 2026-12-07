@@ -4,8 +4,8 @@ import hashlib
 from itertools import combinations
 from pathlib import Path
 
-from dltools.core import Finding, RuleSpec, Severity
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, RuleSpec, Severity
+from dlpreflight.utils import optional_import
 
 from .context import AuditContext, SampleRecord
 
@@ -25,7 +25,7 @@ def compute_sha256(path: Path, chunk_size: int = 65536) -> str:
 
 def _load_image_module() -> object | None:
     try:
-        return optional_import("PIL.Image", "pip install dltools[vision]")
+        return optional_import("PIL.Image", "pip install dlpreflight[vision]")
     except ImportError:
         return None
 

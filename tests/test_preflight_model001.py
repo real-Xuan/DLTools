@@ -2,9 +2,9 @@ import random
 
 import pytest
 
-from dltools.core import Severity
-from dltools.preflight import PreflightContext
-from dltools.preflight.overfit_rules import (
+from dlpreflight.core import Severity
+from dlpreflight.preflight import PreflightContext
+from dlpreflight.preflight.overfit_rules import (
     MODEL001_RULE,
     check_overfit_one_batch,
 )

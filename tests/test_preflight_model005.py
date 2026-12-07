@@ -3,9 +3,9 @@ import time
 
 import pytest
 
-from dltools.core import Severity
-from dltools.preflight import PreflightContext
-from dltools.preflight.io_rules import MODEL005_RULE, check_dataloader_io
+from dlpreflight.core import Severity
+from dlpreflight.preflight import PreflightContext
+from dlpreflight.preflight.io_rules import MODEL005_RULE, check_dataloader_io
 
 torch = pytest.importorskip("torch")
 

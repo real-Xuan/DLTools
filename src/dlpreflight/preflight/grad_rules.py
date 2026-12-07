@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import math
 
-from dltools.core import Finding, RuleSpec, Severity
-from dltools.preflight.context import PreflightContext, preserve_state
-from dltools.utils import optional_import
+from dlpreflight.core import Finding, RuleSpec, Severity
+from dlpreflight.preflight.context import PreflightContext, preserve_state
+from dlpreflight.utils import optional_import
 
 
 def check_gradient_flow(
@@ -21,7 +21,7 @@ def check_gradient_flow(
     ):
         raise ValueError("Thresholds must be finite and satisfy 0 <= zero_tol < explode_tol")
 
-    torch = optional_import("torch", "pip install dltools[torch]")
+    torch = optional_import("torch", "pip install dlpreflight[torch]")
     with preserve_state(ctx.model):
         parameters = [
             (name, parameter)

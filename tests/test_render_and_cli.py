@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from dltools.audit import audit_dataset, get_audit_registry
-from dltools.core import Finding, Report, Severity
-from dltools.core.render import render_html, render_terminal, write_html_report
+from dlpreflight.audit import audit_dataset, get_audit_registry
+from dlpreflight.core import Finding, Report, Severity
+from dlpreflight.core.render import render_html, render_terminal, write_html_report
 
 
 def test_render_terminal_uses_report_scope_in_title() -> None:
@@ -19,7 +19,7 @@ def test_render_terminal_uses_report_scope_in_title() -> None:
 
     render_terminal(report, console=console)
 
-    assert "DLTools preflight: MyModel" in output.getvalue()
+    assert "DLPreflight preflight: MyModel" in output.getvalue()
 
 
 def test_cli_preflight_prints_python_api_guidance() -> None:
@@ -28,12 +28,12 @@ def test_cli_preflight_prints_python_api_guidance() -> None:
     except ImportError:
         pytest.skip("Typer is unavailable")
 
-    from dltools.cli import build_app
+    from dlpreflight.cli import build_app
 
     result = CliRunner().invoke(build_app(), ["preflight"])
 
     assert result.exit_code == 0
-    assert "dltools.preflight" in result.output
+    assert "dlpreflight.preflight" in result.output
     assert "M2 pending" not in result.output
 
 
@@ -102,7 +102,7 @@ def test_cli_audit_json_output(tmp_path: Path) -> None:
     except ImportError:
         pytest.skip("Typer is unavailable")
 
-    from dltools.cli import build_app
+    from dlpreflight.cli import build_app
 
     result = CliRunner().invoke(build_app(), ["audit", str(tmp_path), "--format", "json"])
 
@@ -122,7 +122,7 @@ def test_cli_nonexistent_dataset_has_clear_error(tmp_path: Path) -> None:
     except ImportError:
         pytest.skip("Typer is unavailable")
 
-    from dltools.cli import build_app
+    from dlpreflight.cli import build_app
 
     missing = tmp_path / "missing"
     result = CliRunner().invoke(build_app(), ["audit", str(missing), "--format", "json"])

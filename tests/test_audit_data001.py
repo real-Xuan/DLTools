@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from dltools.audit import DATA001_RULE, AuditContext, check_corrupt_files
-from dltools.core import Severity
+from dlpreflight.audit import DATA001_RULE, AuditContext, check_corrupt_files
+from dlpreflight.core import Severity
 
 
 def _png_chunk(kind: bytes, data: bytes) -> bytes:
@@ -96,7 +96,7 @@ def test_corrupt_file_evidence_never_exceeds_twenty(tmp_path: Path) -> None:
 def test_pillow_unavailable_uses_and_reports_magic_byte_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from dltools.audit import image_rules
+    from dlpreflight.audit import image_rules
 
     path = tmp_path / "header-only.png"
     path.write_bytes(b"\x89PNG\r\n\x1a\n")

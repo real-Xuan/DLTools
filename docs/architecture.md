@@ -1,8 +1,8 @@
-# DLTools Architecture
+# DLPreflight Architecture
 
 ## 1. Product Positioning
 
-DLTools is **Preflight Checks & Diagnostics for Deep Learning** — a zero-lock-in sidecar tool that sits alongside any PyTorch / ML workflow. Instead of replacing training frameworks, DLTools catches silent failure modes **before** and **during** GPU runs:
+DLPreflight is **Preflight Checks & Diagnostics for Deep Learning** — a zero-lock-in sidecar tool that sits alongside any PyTorch / ML workflow. Instead of replacing training frameworks, DLPreflight catches silent failure modes **before** and **during** GPU runs:
 
 1. **Audit (`DATA001`–`DATA007`)**: Offline dataset checks (corrupt files, cross-split leakage, class imbalance, format/numeric anomalies) with zero PyTorch dependency.
 2. **Preflight (`MODEL001`–`MODEL005`)**: 10-second pre-training sanity suite (1-batch overfit, initial loss sanity, gradient flow, max safe batch size, DataLoader IO bottleneck).
@@ -14,7 +14,7 @@ DLTools is **Preflight Checks & Diagnostics for Deep Learning** — a zero-lock-
 ## 2. Module Layout
 
 ```text
-src/dltools/
+src/dlpreflight/
 ├── core/
 │   ├── report.py     # Severity, Finding, Report (stdlib only)
 │   ├── rule.py       # RuleSpec, RuleRegistry (stdlib only)
@@ -54,12 +54,12 @@ src/dltools/
 
 ## 4. Dependency Tiers
 
-- **Core library (`dltools.core`)**: Python >= 3.10 standard library only.
-- **Default CLI install (`dltools`)**: `numpy`, `rich`, `typer`.
+- **Core library (`dlpreflight.core`)**: Python >= 3.10 standard library only.
+- **Default CLI install (`dlpreflight`)**: `numpy`, `rich`, `typer`.
 - **Optional extras**:
-  - `dltools[vision]`: `pillow` (image decoding & perceptual hashing)
-  - `dltools[torch]`: `torch` (`preflight` & `doctor`)
-  - `dltools[mcp]`: `mcp` (Agent/MCP server)
+  - `dlpreflight[vision]`: `pillow` (image decoding & perceptual hashing)
+  - `dlpreflight[torch]`: `torch` (`preflight` & `doctor`)
+  - `dlpreflight[mcp]`: `mcp` (Agent/MCP server)
 
 ---
 

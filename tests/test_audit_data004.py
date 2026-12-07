@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from dltools.audit.context import AuditContext
-from dltools.audit.label_rules import DATA004_RULE, check_label_balance
-from dltools.core import Severity
+from dlpreflight.audit.context import AuditContext
+from dlpreflight.audit.label_rules import DATA004_RULE, check_label_balance
+from dlpreflight.core import Severity
 
 
 def _add_samples(root: Path, label: str, count: int, *, split: str = "") -> None:

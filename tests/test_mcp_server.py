@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from dltools.mcp_server import (
+from dlpreflight.mcp_server import (
     build_mcp_server,
     tool_audit_dataset,
     tool_list_rules,
@@ -46,19 +46,19 @@ def test_tool_list_rules_rejects_unknown_scope() -> None:
 
 
 def test_build_mcp_server_reports_missing_dependency(monkeypatch) -> None:
-    import dltools.mcp_server as mcp_server
+    import dlpreflight.mcp_server as mcp_server
 
     def unavailable(module_name: str, install_hint: str) -> object:
         raise ImportError(f"Install with: {install_hint}")
 
     monkeypatch.setattr(mcp_server, "optional_import", unavailable)
 
-    with pytest.raises(ImportError, match=r"dltools\[mcp\]"):
+    with pytest.raises(ImportError, match=r"dlpreflight\[mcp\]"):
         build_mcp_server()
 
 
 def test_build_mcp_server_registers_tools(monkeypatch) -> None:
-    import dltools.mcp_server as mcp_server
+    import dlpreflight.mcp_server as mcp_server
 
     class FakeFastMCP:
         def __init__(self, name: str) -> None:
@@ -80,7 +80,7 @@ def test_build_mcp_server_registers_tools(monkeypatch) -> None:
 
     server = build_mcp_server()
 
-    assert server.name == "dltools"
+    assert server.name == "dlpreflight"
     assert server.tools == [tool_audit_dataset, tool_run_preflight, tool_list_rules]
 
 
@@ -119,7 +119,7 @@ def test_tool_run_preflight_dict_bundle_options_and_precedence(tmp_path, monkeyp
         "    return {'model': 'model', 'dataloader': 'loader', 'loss_fn': 'loss', "
         "'device': 'dict-device', 'max_evidence': 3, 'batch_unpacker': unpack}\n"
     )
-    preflight_module = importlib.import_module("dltools.preflight")
+    preflight_module = importlib.import_module("dlpreflight.preflight")
     calls = []
     payload = {"scope": "preflight", "findings": []}
 
@@ -164,7 +164,7 @@ def test_tool_run_preflight_imports_dotted_module(tmp_path, monkeypatch) -> None
         "    return ('model', 'loader', 'loss')\n"
     )
     monkeypatch.syspath_prepend(str(tmp_path))
-    preflight_module = importlib.import_module("dltools.preflight")
+    preflight_module = importlib.import_module("dlpreflight.preflight")
     monkeypatch.setattr(
         preflight_module,
         "preflight",
@@ -207,7 +207,7 @@ def test_tool_run_preflight_rejects_bad_factory_results(tmp_path, source, except
 def test_cli_rules_lists_preflight_rules() -> None:
     from typer.testing import CliRunner
 
-    from dltools.cli import build_app
+    from dlpreflight.cli import build_app
 
     result = CliRunner().invoke(build_app(), ["rules", "--scope", "preflight"])
 
@@ -218,7 +218,7 @@ def test_cli_rules_lists_preflight_rules() -> None:
 def test_cli_rules_lists_doctor_rules() -> None:
     from typer.testing import CliRunner
 
-    from dltools.cli import build_app
+    from dlpreflight.cli import build_app
 
     result = CliRunner().invoke(build_app(), ["rules", "--scope", "doctor"])
 
@@ -229,8 +229,8 @@ def test_cli_rules_lists_doctor_rules() -> None:
 def test_cli_mcp_missing_dependency_exits_cleanly(monkeypatch) -> None:
     from typer.testing import CliRunner
 
-    import dltools.mcp_server as mcp_server
-    from dltools.cli import build_app
+    import dlpreflight.mcp_server as mcp_server
+    from dlpreflight.cli import build_app
 
     def unavailable(module_name: str, install_hint: str) -> object:
         raise ImportError(f"Optional dependency is required. Install with: {install_hint}")
@@ -239,5 +239,5 @@ def test_cli_mcp_missing_dependency_exits_cleanly(monkeypatch) -> None:
     result = CliRunner().invoke(build_app(), ["mcp"])
 
     assert result.exit_code == 2
-    assert "pip install dltools[mcp]" in result.output
+    assert "pip install dlpreflight[mcp]" in result.output
     assert "Traceback" not in result.output
