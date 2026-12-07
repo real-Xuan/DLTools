@@ -4,6 +4,7 @@ import sys
 from typing import Any
 
 from dltools import __version__
+from dltools.audit import audit_dataset, get_audit_registry
 from dltools.utils import optional_import
 
 
@@ -32,10 +33,65 @@ def build_app() -> Any:
     @app.command()
     def audit(
         path: str = typer.Argument(..., help="Dataset directory or manifest path to audit."),
+        output_format: str = typer.Option(
+            "terminal",
+            "--format",
+            help="Output format: terminal or json.",
+        ),
+        html_path: str | None = typer.Option(
+            None,
+            "--html",
+            help="Write a standalone HTML report to this path.",
+        ),
+        include: list[str] = typer.Option(  # noqa: B008
+            None,
+            "--include",
+            help="Run only the specified rule code(s).",
+        ),
+        exclude: list[str] = typer.Option(  # noqa: B008
+            None,
+            "--exclude",
+            help="Exclude the specified rule code(s).",
+        ),
+        fail_fast: bool = typer.Option(
+            False,
+            "--fail-fast",
+            help="Stop after the first rule reports an error.",
+        ),
     ) -> None:
-        """Audit dataset quality and cross-split leakage (planned in M1)."""
-        typer.echo(f"[M1 pending] `dltools audit` for '{path}' is specified in docs/specs/T04.")
-        raise typer.Exit(code=2)
+        """Audit dataset quality and cross-split leakage."""
+        if output_format not in {"terminal", "json"}:
+            typer.echo("dltools: --format must be either 'terminal' or 'json'.", err=True)
+            raise typer.Exit(code=2)
+
+        try:
+            report = audit_dataset(
+                path,
+                include=set(include) if include else None,
+                exclude=set(exclude) if exclude else None,
+                fail_fast=fail_fast,
+            )
+        except (OSError, ValueError) as exc:
+            typer.echo(f"dltools: cannot audit dataset '{path}': {exc}", err=True)
+            raise typer.Exit(code=2) from exc
+
+        if html_path is not None:
+            try:
+                from dltools.core.render import write_html_report
+
+                write_html_report(report, html_path)
+            except OSError as exc:
+                typer.echo(f"dltools: cannot write HTML report '{html_path}': {exc}", err=True)
+                raise typer.Exit(code=2) from exc
+
+        if output_format == "json":
+            typer.echo(report.to_json())
+        else:
+            from dltools.core.render import render_terminal
+
+            render_terminal(report)
+        if report.exit_code:
+            raise typer.Exit(code=report.exit_code)
 
     @app.command()
     def preflight() -> None:
@@ -44,10 +100,25 @@ def build_app() -> Any:
         raise typer.Exit(code=2)
 
     @app.command()
-    def rules() -> None:
-        """List registered diagnostic rules (planned in M1)."""
-        typer.echo("[M1 pending] Built-in rule listing will be wired in M1 (T04).")
-        raise typer.Exit(code=2)
+    def rules(
+        scope: str | None = typer.Option(
+            None,
+            "--scope",
+            help="Filter by rule scope: audit, preflight, or doctor.",
+        ),
+    ) -> None:
+        """List registered diagnostic rules."""
+        valid_scopes = {"audit", "preflight", "doctor"}
+        if scope is not None and scope not in valid_scopes:
+            valid = ", ".join(sorted(valid_scopes))
+            typer.echo(f"dltools: --scope must be one of: {valid}.", err=True)
+            raise typer.Exit(code=2)
+
+        typer.echo(f"{'CODE':<10} {'SCOPE':<10} {'NAME':<24} DESCRIPTION")
+        for rule in get_audit_registry().list(scope=scope):
+            typer.echo(
+                f"{rule.code:<10} {rule.scope:<10} {rule.name:<24} {rule.description}"
+            )
 
     return app
 
@@ -60,8 +131,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     app = build_app()
-    app(args=args)
-    return 0
+    try:
+        return int(app(args=args, standalone_mode=False) or 0)
+    except SystemExit as exc:
+        return int(exc.code or 0)
 
 
 if __name__ == "__main__":
