@@ -22,7 +22,12 @@ def _make_png(color: tuple[int, int, int]) -> bytes:
 
     ihdr = struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)
     row = b"\x00" + bytes(color) * 4
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(row * 4)) + chunk(b"IEND", b"")
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(row * 4))
+        + chunk(b"IEND", b"")
+    )
 
 
 def build_sabotaged_dataset(root: Path) -> None:
@@ -76,8 +81,12 @@ def run_demo(save_svg: Path | None = None) -> None:
     preflight_report = dltools.preflight(model, loader, torch.nn.CrossEntropyLoss())
     render_terminal(preflight_report, console=console)
 
-    unchanged = all(torch.equal(p, w) for p, w in zip(model.parameters(), weights_before, strict=True))
-    console.print(f"[green]Zero state pollution verified:[/green] model weights identical = {unchanged}")
+    unchanged = all(
+        torch.equal(p, w) for p, w in zip(model.parameters(), weights_before, strict=True)
+    )
+    console.print(
+        f"[green]Zero state pollution verified:[/green] model weights identical = {unchanged}"
+    )
 
     # Stage 3: Real-time layer NaN Watchdog
     class NanSpike(torch.nn.Module):
