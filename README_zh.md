@@ -30,7 +30,7 @@ uvx dltools audit ./data --html report.html
 pip install "dltools[vision,torch]"
 ```
 
-### 2 行接入现有 PyTorch 训练循环（规划 API）
+### 2 行接入现有 PyTorch 训练循环
 
 ```python
 import dltools
@@ -45,10 +45,10 @@ with dltools.watch(model):
     train_one_epoch(...)
 ```
 
-### AI Agent / MCP 原生集成（M3）
+### AI Agent / MCP 原生集成
 
 ```bash
-# 启动 MCP Server，让 Cursor / Claude Code / Copilot 等 Agent 直接调用体检与调优工具
+# 启动 MCP Server，向编程 Agent 提供数据集审计与规则列表
 dltools mcp
 ```
 
@@ -58,20 +58,21 @@ dltools mcp
 
 | 规则编号 | 阶段 | 检查内容 | 状态 |
 | :--- | :--- | :--- | :--- |
-| `DATA001` | `audit` | 空文件、截断或无法解码的损坏图像/数据 | M1（Spec 已就绪） |
-| `DATA002` | `audit` | 跨划分（`train`/`val`/`test`）精确与感知哈希泄漏检测 | M1（Spec 已就绪） |
+| `DATA001` | `audit` | 空文件、截断或无法解码的损坏图像/数据 | M1（已实现） |
+| `DATA002` | `audit` | 跨划分（`train`/`val`/`test`）精确与感知哈希泄漏检测 | M1（已实现） |
 | `DATA003` | `audit` | 图像通道/模式异常与极端分辨率离群值 | M1+ |
-| `DATA004` | `audit` | 类别严重不平衡、空类别与单样本类别告警 | M1（Spec 已就绪） |
+| `DATA004` | `audit` | 类别严重不平衡、空类别与单样本类别告警 | M1（已实现） |
 | `DATA006` | `audit` | 数组/CSV 中的 `NaN`、`Inf` 与常量特征列 | M1+ |
-| `MODEL001` | `preflight` | 1-batch 过拟合冒烟测试（验证模型能学下去） | M2 |
-| `MODEL002` | `preflight` | 初始 Loss 与理论随机基线（$\ln C$）偏离检测 | M2 |
-| `MODEL003` | `preflight` | 梯度流与死神经元/未更新参数检测 | M2 |
-| `MODEL004` | `preflight` | 二分探测不 OOM 的最大安全 `batch_size` | M2 |
-| `MODEL005` | `preflight` | DataLoader IO 吞吐与前向耗时对比（排查 GPU 饿死） | M2 |
-| `DOCTOR001` | `doctor` | 学习率范围测试（`find_lr`） | M3 |
-| `DOCTOR002` | `doctor` | 训练中实时层间 NaN/梯度爆炸定位（`watch`） | M3 |
+| `MODEL001` | `preflight` | 1-batch 过拟合冒烟测试（验证模型能学下去） | M2（已实现） |
+| `MODEL002` | `preflight` | 初始 Loss 与理论随机基线（$\ln C$）偏离检测 | M2（已实现） |
+| `MODEL003` | `preflight` | 梯度流与死神经元/未更新参数检测 | M2（已实现） |
+| `MODEL004` | `preflight` | 二分探测不 OOM 的最大安全 `batch_size` | M2（已实现） |
+| `MODEL005` | `preflight` | DataLoader IO 吞吐与前向耗时对比（排查 GPU 饿死） | M2（已实现） |
+| `DOCTOR001` | `doctor` | 学习率范围测试（`find_lr`） | M3（已实现） |
+| `DOCTOR002` | `doctor` | 训练中实时层间 NaN/梯度爆炸定位（`watch`） | M3（已实现） |
+| `dltools mcp` | `mcp` | 为编程 Agent 提供数据集审计与规则列表 | M3（已实现） |
 
-> **当前里程碑（`M0`）**：已完成零外部依赖的核心规则引擎契约（`Severity`、`Finding`、`Report`、`RuleSpec`、`RuleRegistry`、`run_rules`）、GitHub CI / Copilot Review 规范及 M1 首批原子任务单（`docs/specs/T01`–`T04`）。
+> **已交付里程碑**：M1 数据集审计、M2 PyTorch 起飞前检查，以及 M3 训练诊断与可选 MCP Server 均已实现。
 
 ---
 
