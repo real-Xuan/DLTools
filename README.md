@@ -9,6 +9,12 @@
 
 English | [简体中文](README_zh.md)
 
+## 30-Second Sabotage Demo
+
+[docs/assets/demo-terminal.svg]
+
+Reproduce all 5 planted bugs locally in one command: `python examples/demo_sabotage.py`
+
 ## Why DLTools?
 
 Most failed deep learning runs do not crash on step 1 — they **fail silently** hours into GPU training:
