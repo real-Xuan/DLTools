@@ -95,9 +95,12 @@ def build_app() -> Any:
 
     @app.command()
     def preflight() -> None:
-        """Run PyTorch preflight checks (planned in M2)."""
-        typer.echo("[M2 pending] `dltools preflight` will arrive in Milestone M2.")
-        raise typer.Exit(code=2)
+        """Explain how to run PyTorch preflight checks."""
+        typer.echo(
+            "PyTorch preflight runs in Python via "
+            "`dltools.preflight(model, train_loader, loss_fn)`. "
+            "Use `dltools rules --scope preflight` to list available rules."
+        )
 
     @app.command()
     def rules(
