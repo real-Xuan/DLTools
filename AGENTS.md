@@ -8,19 +8,19 @@ This repository provides **DLPreflight**, a zero-lock-in preflight linter and ru
    ```bash
    dlpreflight audit <dataset_dir> --format json
    ```
-   Check `report["ok"]` and inspect `findings` (`rule_id`, `severity`, `message`, `evidence`). Fix `ERROR`-level issues (corrupt files `DATA001`, train/val leakage `DATA002`) before training.
+   Check `report["passed"]` and inspect `findings` (`rule_id`, `severity`, `message`, `evidence`). Fix `ERROR`-level issues (corrupt files `DATA001`, train/val leakage `DATA002`, tabular quality `DATA006`, and JSONL quality `DATA008`) before training.
 
 2. **Before long GPU runs**, insert a non-invasive preflight check in Python:
    ```python
    import dlpreflight
-   report = dlpreflight.preflight(model, sample_batch, loss_fn=loss_fn)
-   assert report.ok, report.to_dict()
+   report = dlpreflight.preflight(model, train_loader, loss_fn)
+   assert report.passed, report.to_dict()
    ```
    `dlpreflight.preflight()` restores model weights, `.grad`, `training`/`eval` mode, and RNG states automatically.
 
 3. **When training diverges or produces NaN loss**, wrap the step with `dlpreflight.watch(model)` (`DOCTOR002`) or run `dlpreflight.find_lr(...)` (`DOCTOR001`) instead of guessing hyperparameters.
 
-4. **Via MCP**: If connected to `dlpreflight mcp`, call `tool_list_rules` to discover active checks and `tool_audit_dataset` to inspect local datasets directly.
+4. **Via MCP**: If connected to `dlpreflight mcp`, call `tool_list_rules` to discover active checks, `tool_audit_dataset` to inspect local datasets, and `tool_run_preflight` to run model checks.
 
 ## Repository Architecture Guardrails (For Contributors & Agents Editing This Repo)
 

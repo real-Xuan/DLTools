@@ -4,7 +4,7 @@
 
 DLPreflight is **Preflight Checks & Diagnostics for Deep Learning** — a zero-lock-in sidecar tool that sits alongside any PyTorch / ML workflow. Instead of replacing training frameworks, DLPreflight catches silent failure modes **before** and **during** GPU runs:
 
-1. **Audit (`DATA001`–`DATA007`)**: Offline dataset checks (corrupt files, cross-split leakage, class imbalance, format/numeric anomalies) with zero PyTorch dependency.
+1. **Audit (`DATA001`–`DATA008`)**: Offline dataset checks (corrupt files, cross-split leakage, class imbalance, format/numeric anomalies, tabular quality, and LLM JSONL integrity) with zero PyTorch dependency.
 2. **Preflight (`MODEL001`–`MODEL005`)**: 10-second pre-training sanity suite (1-batch overfit, initial loss sanity, gradient flow, max safe batch size, DataLoader IO bottleneck).
 3. **Doctor (`DOCTOR`)**: Non-invasive training-time helpers (LR range test, NaN/explosion watchdog).
 4. **MCP Server**: Exposes `audit`, `preflight`, and `find_lr` as tools for AI coding agents.
@@ -40,8 +40,9 @@ src/dlpreflight/
 | `DATA003` | `audit` | Image mode/channel & extreme resolution outliers | M1+ |
 | `DATA004` | `audit` | Class imbalance ratio, empty classes, singleton classes | M1 (`T03`) |
 | `DATA005` | `audit` | Orphan/unlabeled files or missing split directories | M1+ |
-| `DATA006` | `audit` | Array/CSV NaN, Inf, or constant feature columns | M1+ |
+| `DATA006` | `audit` | Tabular CSV/NumPy NaN/Inf, constant columns, high missingness, and CSV schema drift | M1 (`T19`–`T22`) |
 | `DATA007` | `audit` | Train vs. val feature distribution drift | M1+ |
+| `DATA008` | `audit` | LLM SFT/JSONL corrupt lines, empty responses, cross-split prompt leakage, and overlong records | M1 (`T20`–`T22`) |
 | `MODEL001` | `preflight` | 1-batch overfit smoke test (verifies model can learn) | M2 |
 | `MODEL002` | `preflight` | Initial loss sanity vs. theoretical random baseline ($\ln C$) | M2 |
 | `MODEL003` | `preflight` | Gradient flow & dead/frozen parameter check | M2 |
