@@ -35,6 +35,25 @@ def test_csv_non_finite_values_are_errors(tmp_path: Path, value: str) -> None:
     assert finding.evidence["non_finite_count"] == 1
 
 
+def test_single_row_csv_columns_are_not_constant(tmp_path: Path) -> None:
+    (tmp_path / "values.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.PASS
+    assert finding.evidence["constant_column_count"] == 0
+
+
+def test_all_nan_csv_column_is_not_constant(tmp_path: Path) -> None:
+    (tmp_path / "values.csv").write_text("value\nNaN\nNaN\n", encoding="utf-8")
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.ERROR
+    assert finding.evidence["non_finite_count"] >= 1
+    assert finding.evidence["constant_column_count"] == 0
+
+
 def test_constant_and_missing_csv_columns_warn(tmp_path: Path) -> None:
     (tmp_path / "values.csv").write_text(
         "constant,missing\n1,\n1,na\n1,ok\n1,null\n1,yes\n",
@@ -51,6 +70,16 @@ def test_constant_and_missing_csv_columns_warn(tmp_path: Path) -> None:
 def test_different_cross_split_csv_headers_are_errors(tmp_path: Path) -> None:
     (tmp_path / "train.csv").write_text("a,b\n1,2\n", encoding="utf-8")
     (tmp_path / "val.csv").write_text("a,c\n1,2\n", encoding="utf-8")
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.ERROR
+    assert finding.evidence["schema_mismatch"] is True
+
+
+def test_filename_split_prefixes_detect_schema_drift(tmp_path: Path) -> None:
+    (tmp_path / "train_features.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    (tmp_path / "val_features.csv").write_text("a,c\n1,2\n", encoding="utf-8")
 
     finding = _finding(tmp_path)
 

@@ -5,7 +5,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.2-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](https://github.com/real-Xuan/DLTools)
 
 [English](README.md) | 简体中文
 
@@ -36,7 +36,7 @@
 
 ## 安装方式
 
-可直接从 GitHub 按需安装所需扩展：
+可从 PyPI 按需安装所需扩展：
 
 ```bash
 # 基础版（CLI + 数据集体检，无需 PyTorch）
@@ -141,6 +141,8 @@ if not wd.to_report().passed:
 dlpreflight mcp
 ```
 
+MCP 工具包括 `tool_audit_dataset`、`tool_list_rules` 和 `tool_run_preflight`。
+
 MCP 客户端配置示例（`stdio`）：
 
 ```json
@@ -169,13 +171,14 @@ MCP 客户端配置示例（`stdio`）：
 | `DOCTOR001` | `doctor` | 零污染指数学习率范围测试（`find_lr`） | 已实现 |
 | `DOCTOR002` | `doctor` | 训练期前向/反向层间 `NaN`/`Inf`/爆炸实时听诊器（`watch`） | 已实现 |
 | `DATA003` | `audit` | 图像通道/模式异常与极端分辨率离群值 | 规划中（v0.3） |
-| `DATA006` | `audit` | 表格 CSV/NumPy 中的 `NaN`、`Inf` 与常量特征列 | 规划中（v0.3） |
+| `DATA006` | `audit` | 表格 CSV/NumPy 的 `NaN`/`Inf`、常量列、高缺失率与 CSV Schema 漂移 | 已实现 |
+| `DATA008` | `audit` | LLM SFT/JSONL 损坏行、空响应、跨划分提示词泄漏与超长记录 | 已实现 |
 
 ## 本地开发与测试
 
 ```bash
 git clone https://github.com/real-Xuan/DLTools.git
-cd DLPreflight
+cd DLTools
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
 pip install -e ".[dev,vision]"
 ruff check .

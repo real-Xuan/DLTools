@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from dlpreflight.core import Finding, RuleSpec, Severity
@@ -96,14 +97,16 @@ def check_corrupt_files(ctx: AuditContext) -> list[Finding]:
         ]
     if scanned_count == 0:
         non_image_extensions = {".csv", ".npy", ".npz", ".jsonl"}
-        has_non_image_files = any(
-            path.is_file()
-            and path.suffix.lower() in non_image_extensions
-            and not any(
-                part.startswith(".") for part in path.relative_to(ctx.root).parts
-            )
-            for path in ctx.root.rglob("*")
-        )
+        has_non_image_files = False
+        for _directory, subdirs, names in os.walk(ctx.root):
+            subdirs[:] = [name for name in subdirs if not name.startswith(".")]
+            if any(
+                not name.startswith(".")
+                and Path(name).suffix.lower() in non_image_extensions
+                for name in names
+            ):
+                has_non_image_files = True
+                break
         if has_non_image_files:
             return [
                 Finding(

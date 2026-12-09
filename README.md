@@ -7,7 +7,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.2.0a0](https://img.shields.io/badge/version-0.2.2-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](https://github.com/real-Xuan/DLTools)
 
 English | [简体中文](README_zh.md)
 
@@ -38,7 +38,7 @@ You never rewrite your training loop or adopt a new `Trainer` abstraction. Like 
 
 ## Installation
 
-Install directly from GitHub with only the extras you need:
+Install from PyPI with only the extras you need:
 
 ```bash
 # Core CLI + dataset auditing (no PyTorch required)
@@ -143,6 +143,8 @@ Expose DLPreflight dataset auditing and rule discovery directly to Cursor, Claud
 dlpreflight mcp
 ```
 
+MCP tools include `tool_audit_dataset`, `tool_list_rules`, and `tool_run_preflight`.
+
 Example MCP client configuration (`stdio`):
 
 ```json
@@ -171,13 +173,14 @@ Example MCP client configuration (`stdio`):
 | `DOCTOR001` | `doctor` | Non-invasive exponential learning rate range test (`find_lr`) | Implemented |
 | `DOCTOR002` | `doctor` | Real-time forward/backward layer `NaN`/`Inf`/explosion watchdog (`watch`) | Implemented |
 | `DATA003` | `audit` | Image mode/channel & extreme resolution outlier detection | Roadmap (v0.3) |
-| `DATA006` | `audit` | Tabular CSV/NumPy `NaN`, `Inf`, and constant feature columns | Roadmap (v0.3) |
+| `DATA006` | `audit` | Tabular CSV/NumPy `NaN`/`Inf`, constant columns, high missingness, and CSV schema drift | Implemented |
+| `DATA008` | `audit` | LLM SFT/JSONL corrupt lines, empty responses, cross-split prompt leakage, and overlong records | Implemented |
 
 ## Development
 
 ```bash
 git clone https://github.com/real-Xuan/DLTools.git
-cd DLPreflight
+cd DLTools
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
 pip install -e ".[dev,vision]"
 ruff check .

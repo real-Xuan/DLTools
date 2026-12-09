@@ -96,6 +96,49 @@ def test_identical_prompt_across_splits_is_an_error(tmp_path: Path) -> None:
     assert finding.evidence["cross_split_leak_count"] >= 1
 
 
+def test_nested_split_directories_detect_prompt_leakage(tmp_path: Path) -> None:
+    record = {"prompt": "same question", "completion": "answer"}
+    _write_records(tmp_path / "train" / "shard_0" / "part.jsonl", record)
+    _write_records(tmp_path / "val" / "shard_0" / "part.jsonl", record)
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.ERROR
+    assert finding.evidence["cross_split_leak_count"] >= 1
+
+
+def test_whitespace_only_text_is_malformed(tmp_path: Path) -> None:
+    _write_records(tmp_path / "train.jsonl", {"text": "   "})
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.ERROR
+    assert finding.evidence["malformed_record_count"] == 1
+
+
+@pytest.mark.parametrize("contents", ["", "  \n\t\n"])
+def test_empty_jsonl_files_warn(tmp_path: Path, contents: str) -> None:
+    (tmp_path / "train.jsonl").write_text(contents, encoding="utf-8")
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.WARN
+    assert finding.evidence["records_scanned"] == 0
+    assert "zero records" in finding.summary
+    assert "at least one" in finding.fix_hint
+
+
+def test_empty_prompts_do_not_trigger_cross_split_leakage(tmp_path: Path) -> None:
+    record = {"messages": [{"role": "assistant", "content": "answer"}]}
+    _write_records(tmp_path / "train.jsonl", record)
+    _write_records(tmp_path / "val.jsonl", record)
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.PASS
+    assert finding.evidence["cross_split_leak_count"] == 0
+
+
 def test_overlong_record_warns_without_other_issues(tmp_path: Path) -> None:
     _write_records(tmp_path / "train.jsonl", {"text": "x" * 101})
 
