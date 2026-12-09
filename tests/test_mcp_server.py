@@ -22,6 +22,8 @@ def test_tool_audit_dataset_returns_report_payload(tmp_path) -> None:
         "DATA001",
         "DATA002",
         "DATA004",
+        "DATA006",
+        "DATA008",
     }
 
 
@@ -38,6 +40,16 @@ def test_tool_list_rules_combines_sorted_scopes() -> None:
         "MODEL005",
     ]
     assert [rule["code"] for rule in tool_list_rules(scope="doctor")] == ["DOCTOR001"]
+
+
+def test_tool_list_rules_includes_all_builtin_audit_rules() -> None:
+    assert [rule["code"] for rule in tool_list_rules(scope="audit")] == [
+        "DATA001",
+        "DATA002",
+        "DATA004",
+        "DATA006",
+        "DATA008",
+    ]
 
 
 def test_tool_list_rules_rejects_unknown_scope() -> None:
