@@ -76,11 +76,64 @@ def test_audit_dataset_runs_builtin_rules_and_records_timings(tmp_path: Path) ->
 
     report = audit_dataset(tmp_path)
 
-    expected_codes = {"DATA001", "DATA002", "DATA004"}
+    expected_codes = {"DATA001", "DATA002", "DATA004", "DATA006", "DATA008"}
     assert {finding.code for finding in report.findings} == expected_codes
     assert set(report.metadata["timings_ms"]) == expected_codes
-    assert report.metadata["rules_run"] == ["DATA001", "DATA002", "DATA004"]
+    assert report.metadata["rules_run"] == [
+        "DATA001",
+        "DATA002",
+        "DATA004",
+        "DATA006",
+        "DATA008",
+    ]
     assert {rule.code for rule in get_audit_registry().list()} == expected_codes
+
+
+def test_audit_dataset_accepts_jsonl_only_directory(tmp_path: Path) -> None:
+    (tmp_path / "train.jsonl").write_text(
+        '{"prompt":"train prompt","completion":"train answer"}\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "val.jsonl").write_text(
+        '{"prompt":"validation prompt","completion":"validation answer"}\n',
+        encoding="utf-8",
+    )
+
+    report = audit_dataset(tmp_path)
+
+    findings = {finding.code: finding for finding in report.findings}
+    assert report.passed is True
+    assert findings["DATA001"].severity is Severity.INFO
+    assert findings["DATA008"].severity is Severity.PASS
+
+
+def test_audit_dataset_accepts_csv_only_directory(tmp_path: Path) -> None:
+    contents = "feature,label\n1,cat\n2,dog\n"
+    (tmp_path / "train.csv").write_text(contents, encoding="utf-8")
+    (tmp_path / "val.csv").write_text(contents, encoding="utf-8")
+
+    report = audit_dataset(tmp_path)
+
+    findings = {finding.code: finding for finding in report.findings}
+    assert report.passed is True
+    assert findings["DATA001"].severity is Severity.INFO
+    assert findings["DATA006"].severity is Severity.PASS
+
+
+@pytest.mark.parametrize("hidden_only", [False, True])
+def test_audit_dataset_keeps_empty_and_hidden_only_directories_as_errors(
+    tmp_path: Path, hidden_only: bool
+) -> None:
+    if hidden_only:
+        (tmp_path / ".hidden.csv").touch()
+        (tmp_path / ".hidden").mkdir()
+        (tmp_path / ".hidden" / "train.jsonl").touch()
+
+    report = audit_dataset(tmp_path)
+
+    data001 = next(finding for finding in report.findings if finding.code == "DATA001")
+    assert report.passed is False
+    assert data001.severity is Severity.ERROR
 
 
 def test_audit_dataset_applies_include_exclude_and_fail_fast(tmp_path: Path) -> None:
@@ -113,6 +166,8 @@ def test_cli_audit_json_output(tmp_path: Path) -> None:
         "DATA001",
         "DATA002",
         "DATA004",
+        "DATA006",
+        "DATA008",
     }
 
 
