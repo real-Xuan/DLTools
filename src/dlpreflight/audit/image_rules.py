@@ -95,6 +95,29 @@ def check_corrupt_files(ctx: AuditContext) -> list[Finding]:
             )
         ]
     if scanned_count == 0:
+        non_image_extensions = {".csv", ".npy", ".npz", ".jsonl"}
+        has_non_image_files = any(
+            path.is_file()
+            and path.suffix.lower() in non_image_extensions
+            and not any(
+                part.startswith(".") for part in path.relative_to(ctx.root).parts
+            )
+            for path in ctx.root.rglob("*")
+        )
+        if has_non_image_files:
+            return [
+                Finding(
+                    code="DATA001",
+                    severity=Severity.INFO,
+                    title="No image files found",
+                    summary=(
+                        "No image files were found; non-image dataset files are audited "
+                        "by other rules."
+                    ),
+                    evidence=evidence,
+                    fix_hint="",
+                )
+            ]
         return [
             Finding(
                 code="DATA001",

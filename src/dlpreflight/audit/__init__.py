@@ -6,14 +6,16 @@ from dlpreflight.core import Report, RuleRegistry, run_rules
 
 from .context import AuditContext, SampleRecord
 from .image_rules import DATA001_RULE, check_corrupt_files
+from .jsonl_rules import DATA008_RULE
 from .label_rules import DATA004_RULE
 from .leakage_rules import DATA002_RULE
+from .tabular_rules import DATA006_RULE
 
 
 def get_audit_registry() -> RuleRegistry:
     """Return a registry containing the built-in dataset audit rules."""
     registry = RuleRegistry()
-    for rule in (DATA001_RULE, DATA002_RULE, DATA004_RULE):
+    for rule in (DATA001_RULE, DATA002_RULE, DATA004_RULE, DATA006_RULE, DATA008_RULE):
         registry.register(rule)
     return registry
 
@@ -43,6 +45,8 @@ __all__ = [
     "DATA001_RULE",
     "DATA002_RULE",
     "DATA004_RULE",
+    "DATA006_RULE",
+    "DATA008_RULE",
     "check_corrupt_files",
     "get_audit_registry",
     "audit_dataset",
