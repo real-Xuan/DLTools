@@ -33,14 +33,14 @@ pip install "dlpreflight[all]"  # or zero-install MCP: uvx dlpreflight mcp
 ```python
 import dlpreflight
 
-# 1. Dataset audit (returns Report with .ok, .findings, .to_dict())
+# 1. Dataset audit (returns Report with .passed, .findings, .to_dict())
 report = dlpreflight.audit_dataset("./data")
 
 # 2. PyTorch model preflight (strictly preserves weights, .grad, training mode, RNG)
-report = dlpreflight.preflight(model, sample_batch, loss_fn=loss_fn)
+report = dlpreflight.preflight(model, train_loader, loss_fn)
 
 # 3. Runtime diagnostics
-lr_report = dlpreflight.find_lr(model, dataloader, loss_fn, optimizer)
+lr_report = dlpreflight.find_lr(model, train_loader, loss_fn)
 with dlpreflight.watch(model) as watcher:
     ...
 ```
@@ -50,11 +50,13 @@ with dlpreflight.watch(model) as watcher:
 - `DATA001`: Unreadable or corrupt files in dataset directory.
 - `DATA002`: Exact duplicate files and cross-split data leakage (train/val/test).
 - `DATA004`: Class distribution imbalance across dataset labels.
-- `MODEL001`: NaN/Inf values in model parameters, buffers, or forward outputs.
-- `MODEL002`: Dead or zero-gradient parameters after backward pass.
-- `MODEL003`: Unattached / frozen parameter mismatch vs optimizer expectations.
-- `MODEL004`: Forward/backward shape, dtype, or device consistency issues.
-- `MODEL005`: Peak VRAM / memory footprint risk check.
+- `DATA006`: Tabular CSV/NumPy NaN/Inf, constant columns, high missingness, and CSV schema drift.
+- `DATA008`: LLM SFT/JSONL corrupt lines, empty responses, cross-split prompt leakage, and overlong records.
+- `MODEL001`: 1-batch overfit smoke test.
+- `MODEL002`: Initial loss finiteness and sanity vs. theoretical random baseline `ln(C)`.
+- `MODEL003`: Gradient flow check for NaN/Inf, disconnected `grad is None`, dead, and exploding gradients.
+- `MODEL004`: Binary search for maximum OOM-safe `batch_size` with a safety margin.
+- `MODEL005`: DataLoader IO latency vs. forward/backward compute time ratio.
 - `DOCTOR001`: Learning rate range test (`find_lr`) divergence and suggested LR window.
 - `DOCTOR002`: Live forward/backward NaN/Inf anomaly capture (`watch` context manager).
 

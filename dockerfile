@@ -8,4 +8,4 @@ COPY src /app/src
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir .
 
-CMD ["dltools", "--version"]
+CMD ["dlpreflight", "--version"]

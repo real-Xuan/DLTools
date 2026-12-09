@@ -21,10 +21,12 @@ def _jsonl_files(root: Path) -> list[Path]:
     return sorted(files)
 
 
-def _split_for(path: Path) -> str:
-    if path.parent.name.lower() in _SPLITS:
-        return _SPLITS[path.parent.name.lower()]
-    prefix = path.stem.lower().replace("-", "_").split("_", 1)[0]
+def _split_for(path: Path, root: Path) -> str:
+    for ancestor in path.relative_to(root).parts[:-1]:
+        split = _SPLITS.get(ancestor.lower())
+        if split is not None:
+            return split
+    prefix = path.stem.lower().replace("-", "_").replace(".", "_").split("_", 1)[0]
     return _SPLITS.get(prefix, "default")
 
 
@@ -51,7 +53,7 @@ def _extract_text(record: dict[str, object]) -> tuple[str, bool] | None:
     if prompt_key is not None and response_key is not None:
         return record[prompt_key], not record[response_key].strip()
     text = record.get("text")
-    return (text, False) if isinstance(text, str) and text else None
+    return (text, False) if isinstance(text, str) and text.strip() else None
 
 
 def check_jsonl_dataset(ctx: AuditContext, *, max_chars: int = 32_000) -> list[Finding]:
@@ -73,10 +75,8 @@ def check_jsonl_dataset(ctx: AuditContext, *, max_chars: int = 32_000) -> list[F
 
     counts = dict.fromkeys(
         ("invalid_json_count", "malformed_record_count", "empty_response_count",
-         "cross_split_leak_count", "overlong_count"),
-        0,
-    )
-    splits = {_split_for(path) for path in files}
+         "cross_split_leak_count", "overlong_count"), 0)
+    splits = {_split_for(path, ctx.root) for path in files}
     prompt_hashes: dict[str, dict[str, tuple[str, int]]] = {}
     leaked_hashes: set[str] = set()
     sample_issues: list[dict[str, object]] = []
@@ -93,7 +93,7 @@ def check_jsonl_dataset(ctx: AuditContext, *, max_chars: int = 32_000) -> list[F
         add_issue({"type": kind, "path": path, "line": line})
 
     for path in files:
-        split = _split_for(path)
+        split = _split_for(path, ctx.root)
         relative_path = path.relative_to(ctx.root).as_posix()
         with path.open("rb") as stream:
             for line_number, raw_line in enumerate(stream, 1):
@@ -126,7 +126,10 @@ def check_jsonl_dataset(ctx: AuditContext, *, max_chars: int = 32_000) -> list[F
                     counts["empty_response_count"] += 1
                     add_line_issue("empty_response", relative_path, line_number)
 
-                digest = hashlib.sha256(" ".join(prompt.split()).encode("utf-8")).hexdigest()
+                normalized_prompt = " ".join(prompt.split())
+                if not normalized_prompt:
+                    continue
+                digest = hashlib.sha256(normalized_prompt.encode("utf-8")).hexdigest()
                 prompt_splits = prompt_hashes.setdefault(digest, {})
                 if split not in prompt_splits:
                     if prompt_splits and digest not in leaked_hashes:
@@ -146,13 +149,17 @@ def check_jsonl_dataset(ctx: AuditContext, *, max_chars: int = 32_000) -> list[F
                         )
                     prompt_splits[split] = (relative_path, line_number)
 
-    if any(counts[key] for key in ("invalid_json_count", "malformed_record_count",
-                                   "empty_response_count", "cross_split_leak_count")):
-        severity = Severity.ERROR
-    elif counts["overlong_count"]:
+    if records_scanned == 0:
         severity = Severity.WARN
     else:
-        severity = Severity.PASS
+        has_errors = any(counts[key] for key in (
+            "invalid_json_count", "malformed_record_count",
+            "empty_response_count", "cross_split_leak_count",
+        ))
+        severity = (
+            Severity.ERROR if has_errors
+            else Severity.WARN if counts["overlong_count"] else Severity.PASS
+        )
 
     evidence = {
         "files_scanned": len(files),
@@ -163,28 +170,24 @@ def check_jsonl_dataset(ctx: AuditContext, *, max_chars: int = 32_000) -> list[F
         "sample_issues": sample_issues,
         "sample_issues_count": sample_issue_count,
     }
-    return [
-        Finding(
-            code="DATA008",
-            severity=severity,
-            title="LLM JSONL dataset audit",
-            summary=(
-                f"Scanned {records_scanned} records across {len(files)} JSONL file(s); "
-                f"found {counts['invalid_json_count']} invalid, "
-                f"{counts['malformed_record_count']} malformed, "
-                f"{counts['empty_response_count']} empty response(s), "
-                f"{counts['cross_split_leak_count']} leaking prompt(s), "
-                f"and {counts['overlong_count']} overlong record(s)."
-            ),
-            evidence=evidence,
-            fix_hint=(
-                "Correct invalid or malformed records, provide non-empty assistant responses, "
-                "remove prompts duplicated across splits, and review overlong records."
-                if severity in {Severity.ERROR, Severity.WARN}
-                else ""
-            ),
-        )
-    ]
+    summary = (
+        f"Found {len(files)} JSONL file(s) but scanned zero records."
+        if records_scanned == 0
+        else f"Scanned {records_scanned} records across {len(files)} JSONL file(s); "
+        f"found {counts['invalid_json_count']} invalid, "
+        f"{counts['malformed_record_count']} malformed, "
+        f"{counts['empty_response_count']} empty response(s), "
+        f"{counts['cross_split_leak_count']} leaking prompt(s), "
+        f"and {counts['overlong_count']} overlong record(s)."
+    )
+    fix_hint = (
+        "Ensure JSONL files contain at least one non-blank record."
+        if records_scanned == 0
+        else "Correct invalid or malformed records, provide non-empty assistant responses, "
+        "remove prompts duplicated across splits, and review overlong records."
+    ) if severity in {Severity.ERROR, Severity.WARN} else ""
+    return [Finding("DATA008", severity, "LLM JSONL dataset audit",
+                    summary, evidence, fix_hint)]
 
 
 DATA008_RULE = RuleSpec(

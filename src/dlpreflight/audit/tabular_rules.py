@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +21,8 @@ def _split_for(path: Path, root: Path) -> str:
     split = relative.parts[0].lower() if len(relative.parts) > 1 else ""
     if split in _SPLITS:
         return _SPLITS[split]
-    return _SPLITS.get(path.stem.split(".", 1)[0].lower(), "default")
+    prefix = path.stem.lower().replace("-", "_").replace(".", "_").split("_", 1)[0]
+    return _SPLITS.get(prefix, "default")
 
 
 def _scan_csv(path: Path) -> tuple[tuple[str, ...], list[_CsvMetric]]:
@@ -43,6 +45,7 @@ def _scan_csv(path: Path) -> tuple[tuple[str, ...], list[_CsvMetric]]:
                     finite = True
                 if not finite:
                     values[2] = non_finite + 1
+                    continue
                 if distinct is not None:
                     distinct.add(text)
                     if len(distinct) > 2:
@@ -60,30 +63,30 @@ def _scan_array(name: str, array: np.ndarray) -> tuple[int, list[str]]:
     constants = []
     if array.ndim == 2 and array.shape[0] >= 2:
         constants = [
-            f"{name}[{index}]"
-            for index in range(array.shape[1])
+            f"{name}[{index}]" for index in range(array.shape[1])
             if np.any(np.isfinite(array[:, index]))
             and np.nanmin(array[:, index]) == np.nanmax(array[:, index])
         ]
     return non_finite, constants
 
 
-def check_tabular_quality(
-    ctx: AuditContext,
-    *,
-    warn_missing_ratio: float = 0.3,
-) -> list[Finding]:
-    if (isinstance(warn_missing_ratio, bool)
+def check_tabular_quality(ctx: AuditContext, *, warn_missing_ratio: float = 0.3) -> list[Finding]:
+    if (
+        isinstance(warn_missing_ratio, bool)
         or not isinstance(warn_missing_ratio, (int, float))
         or not 0.0 < warn_missing_ratio <= 1.0
-        or not math.isfinite(warn_missing_ratio)):
+        or not math.isfinite(warn_missing_ratio)
+    ):
         raise ValueError("warn_missing_ratio must be finite and in (0.0, 1.0]")
 
-    files = (
-        path for path in ctx.root.rglob("*")
-        if path.is_file() and path.suffix.lower() in {".csv", ".npy", ".npz"}
-        and not any(part.startswith(".") for part in path.relative_to(ctx.root).parts)
-    )
+    files: list[Path] = []
+    for directory, subdirs, names in os.walk(ctx.root):
+        subdirs[:] = [name for name in subdirs if not name.startswith(".")]
+        files.extend(
+            Path(directory) / name for name in names
+            if not name.startswith(".") and Path(name).suffix.lower() in {".csv", ".npy", ".npz"}
+        )
+    files.sort()
     files_scanned = non_finite_count = unreadable_count = 0
     constant_count = high_missing_count = sample_issue_count = 0
     constants: list[dict[str, str]] = []
@@ -121,10 +124,8 @@ def check_tabular_quality(
             for column, count, missing, non_finite, distinct in metrics:
                 non_finite_count += non_finite
                 if non_finite:
-                    add_sample(
-                        {"file": relative, "column": column, "issue": "non_finite"}
-                    )
-                if distinct is not None and len(distinct) == 1:
+                    add_sample({"file": relative, "column": column, "issue": "non_finite"})
+                if distinct is not None and len(distinct) == 1 and count - missing >= 2:
                     constant_count += 1
                     if len(constants) < ctx.max_evidence:
                         constants.append({"file": relative, "column": column})
@@ -149,11 +150,10 @@ def check_tabular_quality(
                 add_sample({"file": relative, "issue": "unreadable"})
 
     if not files_scanned:
-        return [Finding(
-            "DATA006", Severity.INFO, "No tabular files found",
-            "No CSV or NumPy files were found to inspect.", {"files_scanned": 0},
-            "Add tabular data files if this dataset should contain them.",
-        )]
+        return [Finding("DATA006", Severity.INFO, "No tabular files found",
+                        "No CSV or NumPy files were found to inspect.",
+                        {"files_scanned": 0},
+                        "Add tabular data files if this dataset should contain them.")]
     schema_mismatch = any(
         split != other_split and columns != other_columns
         for index, (split, columns) in enumerate(headers)
@@ -173,11 +173,10 @@ def check_tabular_quality(
         "sample_issues": sample_issues,
         "sample_issue_count": sample_issue_count,
     }
-    severity = Severity.PASS
-    if non_finite_count or unreadable_count or schema_mismatch:
-        severity = Severity.ERROR
-    elif constant_count or high_missing_count:
-        severity = Severity.WARN
+    severity = (
+        Severity.ERROR if non_finite_count or unreadable_count or schema_mismatch
+        else Severity.WARN if constant_count or high_missing_count else Severity.PASS
+    )
     summary = (
         f"Scanned {files_scanned} file(s): {non_finite_count} non-finite "
         f"value(s), {constant_count} constant column(s), and "
