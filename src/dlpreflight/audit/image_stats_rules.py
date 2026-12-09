@@ -114,7 +114,9 @@ DATA003_RULE = RuleSpec(
     code="DATA003",
     name="image-consistency",
     scope="audit",
-    description="Detect mixed image color modes/channels and extreme resolution or aspect-ratio outliers.",
+    description=(
+        "Detect mixed image color modes/channels and extreme resolution or aspect-ratio outliers."
+    ),
     fn=check_image_consistency,
 )
 

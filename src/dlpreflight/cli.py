@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import Any
 
 from dlpreflight import __version__
 from dlpreflight.audit import audit_dataset
+from dlpreflight.config import load_config
 from dlpreflight.utils import optional_import
 
 
@@ -53,8 +55,8 @@ def build_app() -> Any:
             "--exclude",
             help="Exclude the specified rule code(s).",
         ),
-        fail_fast: bool = typer.Option(
-            False,
+        fail_fast: bool | None = typer.Option(
+            None,
             "--fail-fast",
             help="Stop after the first rule reports an error.",
         ),
@@ -65,11 +67,21 @@ def build_app() -> Any:
             raise typer.Exit(code=2)
 
         try:
+            config_start = Path(path) if Path(path).is_dir() else Path.cwd()
+            config = load_config(config_start)
             report = audit_dataset(
                 path,
-                include=set(include) if include else None,
-                exclude=set(exclude) if exclude else None,
-                fail_fast=fail_fast,
+                include=(
+                    set(include) if include is not None
+                    else set(config.include) if config.include is not None
+                    else None
+                ),
+                exclude=(
+                    set(exclude) if exclude is not None
+                    else set(config.exclude) if config.exclude is not None
+                    else None
+                ),
+                fail_fast=config.fail_fast if fail_fast is None else fail_fast,
             )
         except (OSError, ValueError) as exc:
             typer.echo(f"dlpreflight: cannot audit dataset '{path}': {exc}", err=True)
@@ -94,13 +106,81 @@ def build_app() -> Any:
             raise typer.Exit(code=report.exit_code)
 
     @app.command()
-    def preflight() -> None:
-        """Explain how to run PyTorch preflight checks."""
-        typer.echo(
-            "PyTorch preflight runs in Python via "
-            "`dlpreflight.preflight(model, train_loader, loss_fn)`. "
-            "Use `dlpreflight rules --scope preflight` to list available rules."
-        )
+    def preflight(
+        target: str | None = typer.Argument(
+            None,
+            help="Optional 'file.py:factory' or 'pkg.mod:factory' target.",
+        ),
+        device: str | None = typer.Option(None, "--device", help="Device used for model checks."),
+        output_format: str = typer.Option(
+            "terminal", "--format", help="Output format: terminal or json."
+        ),
+        html_path: str | None = typer.Option(None, "--html", help="Write an HTML report."),
+        include: list[str] | None = typer.Option(None, "--include", help="Rules to run."),  # noqa: B008
+        exclude: list[str] | None = typer.Option(None, "--exclude", help="Rules to skip."),  # noqa: B008
+        fail_fast: bool | None = typer.Option(
+            None, "--fail-fast", help="Stop after the first rule reports an error."
+        ),
+    ) -> None:
+        """Run PyTorch preflight checks from a user-provided factory."""
+        if target is None:
+            typer.echo(
+                "PyTorch preflight runs in Python via "
+                "`dlpreflight.preflight(model, train_loader, loss_fn)`. "
+                "Or run `dlpreflight preflight file.py:factory`. "
+                "Use `dlpreflight rules --scope preflight` to list available rules."
+            )
+            return
+        if output_format not in {"terminal", "json"}:
+            typer.echo("dlpreflight: --format must be either 'terminal' or 'json'.", err=True)
+            raise typer.Exit(code=2)
+
+        try:
+            config = load_config()
+            from dlpreflight.preflight.loader import load_preflight_bundle
+
+            bundle = load_preflight_bundle(target)
+            from dlpreflight.preflight import preflight as run_preflight
+
+            report = run_preflight(
+                bundle.model,
+                bundle.dataloader,
+                bundle.loss_fn,
+                device=device if device is not None else bundle.device,
+                include=(
+                    set(include) if include is not None
+                    else set(config.include) if config.include is not None
+                    else None
+                ),
+                exclude=(
+                    set(exclude) if exclude is not None
+                    else set(config.exclude) if config.exclude is not None
+                    else None
+                ),
+                fail_fast=config.fail_fast if fail_fast is None else fail_fast,
+                max_evidence=(
+                    bundle.max_evidence
+                    if bundle.max_evidence is not None
+                    else config.max_evidence
+                ),
+                batch_unpacker=bundle.batch_unpacker,
+            )
+            if html_path is not None:
+                from dlpreflight.core.render import write_html_report
+
+                write_html_report(report, html_path)
+        except (FileNotFoundError, ValueError, TypeError, ImportError, OSError) as exc:
+            typer.echo(f"dlpreflight: cannot run preflight: {exc}", err=True)
+            raise typer.Exit(code=2) from exc
+
+        if output_format == "json":
+            typer.echo(report.to_json())
+        else:
+            from dlpreflight.core.render import render_terminal
+
+            render_terminal(report)
+        if report.exit_code:
+            raise typer.Exit(code=report.exit_code)
 
     @app.command()
     def rules(

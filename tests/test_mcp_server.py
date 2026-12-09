@@ -9,6 +9,7 @@ import pytest
 from dlpreflight.mcp_server import (
     build_mcp_server,
     tool_audit_dataset,
+    tool_find_lr,
     tool_list_rules,
     tool_run_preflight,
 )
@@ -21,6 +22,7 @@ def test_tool_audit_dataset_returns_report_payload(tmp_path) -> None:
     assert {finding["code"] for finding in payload["findings"]} == {
         "DATA001",
         "DATA002",
+        "DATA003",
         "DATA004",
         "DATA006",
         "DATA008",
@@ -46,6 +48,7 @@ def test_tool_list_rules_includes_all_builtin_audit_rules() -> None:
     assert [rule["code"] for rule in tool_list_rules(scope="audit")] == [
         "DATA001",
         "DATA002",
+        "DATA003",
         "DATA004",
         "DATA006",
         "DATA008",
@@ -93,7 +96,12 @@ def test_build_mcp_server_registers_tools(monkeypatch) -> None:
     server = build_mcp_server()
 
     assert server.name == "dlpreflight"
-    assert server.tools == [tool_audit_dataset, tool_run_preflight, tool_list_rules]
+    assert server.tools == [
+        tool_audit_dataset,
+        tool_run_preflight,
+        tool_find_lr,
+        tool_list_rules,
+    ]
 
 
 def test_tool_run_preflight_loads_file_factory_and_runs_all_rules(tmp_path) -> None:
@@ -120,6 +128,30 @@ def test_tool_run_preflight_loads_file_factory_and_runs_all_rules(tmp_path) -> N
         "MODEL004",
         "MODEL005",
     }
+
+
+def test_tool_find_lr_returns_json_serializable_result(tmp_path) -> None:
+    pytest.importorskip("torch")
+    script = tmp_path / "lr_target.py"
+    script.write_text(
+        "import torch\n"
+        "from torch.utils.data import DataLoader, TensorDataset\n"
+        "def make_bundle():\n"
+        "    model = torch.nn.Linear(2, 2)\n"
+        "    data = torch.randn(4, 2)\n"
+        "    labels = torch.tensor([0, 1, 0, 1])\n"
+        "    return model, DataLoader(TensorDataset(data, labels), batch_size=2), "
+        "torch.nn.CrossEntropyLoss()\n",
+        encoding="utf-8",
+    )
+
+    result = tool_find_lr(f"{script}:make_bundle", num_steps=6, device="cpu")
+
+    assert result["scope"] == "doctor"
+    assert "suggested_lr" in result
+    assert len(result["lrs"]) > 0
+    assert len(result["losses"]) > 0
+    assert result["finding"]["code"] == "DOCTOR001"
 
 
 def test_tool_run_preflight_dict_bundle_options_and_precedence(tmp_path, monkeypatch) -> None:
