@@ -10,6 +10,14 @@ from dlpreflight.config import load_config
 from dlpreflight.utils import optional_import
 
 
+def _configured_rules(
+    values: list[str] | None, configured: tuple[str, ...] | None
+) -> set[str] | None:
+    if values is not None:
+        return set(values)
+    return set(configured) if configured is not None else None
+
+
 def build_app() -> Any:
     """Build the Typer CLI application lazily so core imports stay stdlib-only."""
     typer = optional_import("typer", "pip install dlpreflight")
@@ -35,58 +43,28 @@ def build_app() -> Any:
     @app.command()
     def audit(
         path: str = typer.Argument(..., help="Dataset directory or manifest path to audit."),
-        output_format: str = typer.Option(
-            "terminal",
-            "--format",
-            help="Output format: terminal or json.",
-        ),
-        html_path: str | None = typer.Option(
-            None,
-            "--html",
-            help="Write a standalone HTML report to this path.",
-        ),
-        include: list[str] = typer.Option(  # noqa: B008
-            None,
-            "--include",
-            help="Run only the specified rule code(s).",
-        ),
-        exclude: list[str] = typer.Option(  # noqa: B008
-            None,
-            "--exclude",
-            help="Exclude the specified rule code(s).",
-        ),
-        fail_fast: bool | None = typer.Option(
-            None,
-            "--fail-fast",
-            help="Stop after the first rule reports an error.",
-        ),
+        output_format: str = typer.Option("terminal", "--format", help="Format: terminal or json."),
+        html_path: str | None = typer.Option(None, "--html", help="Write HTML report."),
+        include: list[str] = typer.Option(None, "--include", help="Run only the specified rules."),  # noqa: B008
+        exclude: list[str] = typer.Option(None, "--exclude", help="Exclude specified rules."),  # noqa: B008
+        fail_fast: bool | None = typer.Option(None, "--fail-fast", help="Fail on first error."),
     ) -> None:
         """Audit dataset quality and cross-split leakage."""
         if output_format not in {"terminal", "json"}:
             typer.echo("dlpreflight: --format must be either 'terminal' or 'json'.", err=True)
             raise typer.Exit(code=2)
-
         try:
             config_start = Path(path) if Path(path).is_dir() else Path.cwd()
             config = load_config(config_start)
             report = audit_dataset(
                 path,
-                include=(
-                    set(include) if include is not None
-                    else set(config.include) if config.include is not None
-                    else None
-                ),
-                exclude=(
-                    set(exclude) if exclude is not None
-                    else set(config.exclude) if config.exclude is not None
-                    else None
-                ),
+                include=_configured_rules(include, config.include),
+                exclude=_configured_rules(exclude, config.exclude),
                 fail_fast=config.fail_fast if fail_fast is None else fail_fast,
             )
         except (OSError, ValueError) as exc:
             typer.echo(f"dlpreflight: cannot audit dataset '{path}': {exc}", err=True)
             raise typer.Exit(code=2) from exc
-
         if html_path is not None:
             try:
                 from dlpreflight.core.render import write_html_report
@@ -95,16 +73,13 @@ def build_app() -> Any:
             except OSError as exc:
                 typer.echo(f"dlpreflight: cannot write HTML report '{html_path}': {exc}", err=True)
                 raise typer.Exit(code=2) from exc
-
         if output_format == "json":
             typer.echo(report.to_json())
         else:
             from dlpreflight.core.render import render_terminal
-
             render_terminal(report)
         if report.exit_code:
             raise typer.Exit(code=report.exit_code)
-
     @app.command()
     def preflight(
         target: str | None = typer.Argument(
@@ -112,15 +87,11 @@ def build_app() -> Any:
             help="Optional 'file.py:factory' or 'pkg.mod:factory' target.",
         ),
         device: str | None = typer.Option(None, "--device", help="Device used for model checks."),
-        output_format: str = typer.Option(
-            "terminal", "--format", help="Output format: terminal or json."
-        ),
+        output_format: str = typer.Option("terminal", "--format", help="Format: terminal or json."),
         html_path: str | None = typer.Option(None, "--html", help="Write an HTML report."),
         include: list[str] | None = typer.Option(None, "--include", help="Rules to run."),  # noqa: B008
         exclude: list[str] | None = typer.Option(None, "--exclude", help="Rules to skip."),  # noqa: B008
-        fail_fast: bool | None = typer.Option(
-            None, "--fail-fast", help="Stop after the first rule reports an error."
-        ),
+        fail_fast: bool | None = typer.Option(None, "--fail-fast", help="Fail on first error."),
     ) -> None:
         """Run PyTorch preflight checks from a user-provided factory."""
         if target is None:
@@ -134,29 +105,18 @@ def build_app() -> Any:
         if output_format not in {"terminal", "json"}:
             typer.echo("dlpreflight: --format must be either 'terminal' or 'json'.", err=True)
             raise typer.Exit(code=2)
-
         try:
             config = load_config()
             from dlpreflight.preflight.loader import load_preflight_bundle
-
             bundle = load_preflight_bundle(target)
             from dlpreflight.preflight import preflight as run_preflight
-
             report = run_preflight(
                 bundle.model,
                 bundle.dataloader,
                 bundle.loss_fn,
                 device=device if device is not None else bundle.device,
-                include=(
-                    set(include) if include is not None
-                    else set(config.include) if config.include is not None
-                    else None
-                ),
-                exclude=(
-                    set(exclude) if exclude is not None
-                    else set(config.exclude) if config.exclude is not None
-                    else None
-                ),
+                include=_configured_rules(include, config.include),
+                exclude=_configured_rules(exclude, config.exclude),
                 fail_fast=config.fail_fast if fail_fast is None else fail_fast,
                 max_evidence=(
                     bundle.max_evidence
@@ -169,19 +129,17 @@ def build_app() -> Any:
                 from dlpreflight.core.render import write_html_report
 
                 write_html_report(report, html_path)
+            if output_format == "json":
+                typer.echo(report.to_json())
+            else:
+                from dlpreflight.core.render import render_terminal
+
+                render_terminal(report)
         except (FileNotFoundError, ValueError, TypeError, ImportError, OSError) as exc:
             typer.echo(f"dlpreflight: cannot run preflight: {exc}", err=True)
             raise typer.Exit(code=2) from exc
-
-        if output_format == "json":
-            typer.echo(report.to_json())
-        else:
-            from dlpreflight.core.render import render_terminal
-
-            render_terminal(report)
         if report.exit_code:
             raise typer.Exit(code=report.exit_code)
-
     @app.command()
     def rules(
         scope: str | None = typer.Option(
@@ -196,7 +154,6 @@ def build_app() -> Any:
             valid = ", ".join(sorted(valid_scopes))
             typer.echo(f"dlpreflight: --scope must be one of: {valid}.", err=True)
             raise typer.Exit(code=2)
-
         from dlpreflight.mcp_server import tool_list_rules
 
         typer.echo(f"{'CODE':<10} {'SCOPE':<10} {'NAME':<24} DESCRIPTION")
