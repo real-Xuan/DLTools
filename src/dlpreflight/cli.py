@@ -133,7 +133,6 @@ def build_app() -> Any:
                 typer.echo(report.to_json())
             else:
                 from dlpreflight.core.render import render_terminal
-
                 render_terminal(report)
         except (FileNotFoundError, ValueError, TypeError, ImportError, OSError) as exc:
             typer.echo(f"dlpreflight: cannot run preflight: {exc}", err=True)
