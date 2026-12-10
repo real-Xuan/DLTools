@@ -61,6 +61,7 @@ def build_app() -> Any:
                 include=_configured_rules(include, config.include),
                 exclude=_configured_rules(exclude, config.exclude),
                 fail_fast=config.fail_fast if fail_fast is None else fail_fast,
+                max_evidence=config.max_evidence,
             )
         except (OSError, ValueError) as exc:
             typer.echo(f"dlpreflight: cannot audit dataset '{path}': {exc}", err=True)

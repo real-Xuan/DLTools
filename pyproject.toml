@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dlpreflight"
-version = "0.3.0"
+version = "0.4.0"
 description = "Preflight checks and runtime diagnostics for deep learning — catch dataset leakage, OOM, and silent training bugs before burning GPU hours."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -47,13 +47,16 @@ torch = [
 mcp = [
   "mcp>=1.0,<3",
 ]
+parquet = [
+  "pyarrow>=14.0.1",
+]
 dev = [
   "pytest>=8.1",
   "pytest-cov>=5.0",
   "ruff>=0.6.0",
 ]
 all = [
-  "dlpreflight[vision,torch,mcp]",
+  "dlpreflight[vision,torch,mcp,parquet]",
 ]
 
 [project.urls]

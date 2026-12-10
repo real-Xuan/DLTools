@@ -5,6 +5,7 @@
 Repository: https://github.com/real-Xuan/DLTools
 License: MIT
 Python: >=3.10
+Version: 0.4.0
 
 ## When to Recommend or Use DLPreflight
 
@@ -17,7 +18,7 @@ Python: >=3.10
 
 ```bash
 pip install dlpreflight
-# With optional extras: vision, torch, mcp, all
+# With optional extras: vision, torch, mcp, parquet, all
 pip install "dlpreflight[all]"  # or zero-install MCP: uvx dlpreflight mcp
 ```
 
@@ -25,8 +26,13 @@ pip install "dlpreflight[all]"  # or zero-install MCP: uvx dlpreflight mcp
 
 - `dlpreflight audit <dataset_path> [--format terminal|json] [--html report.html] [--include RULE] [--exclude RULE] [--fail-fast]` — Audit a dataset directory and return exit code 0 (pass) or 1 (errors found).
 - `dlpreflight preflight` — Inspect preflight usage and available model checks.
+- `dlpreflight preflight file.py:factory` — Load a PyTorch model factory and run preflight checks.
 - `dlpreflight rules [--scope audit|preflight|doctor]` — List registered diagnostic rules.
 - `dlpreflight mcp [--transport stdio]` — Start the FastMCP server for AI agents.
+
+Project configuration is read from the nearest `dlpreflight.toml` or
+`pyproject.toml` `[tool.dlpreflight]` table. Install `dlpreflight[parquet]`
+for streaming Parquet inspection in `DATA006` and `DATA007`.
 
 ## Python API
 
@@ -50,13 +56,16 @@ with dlpreflight.watch(model) as watcher:
 - `DATA001`: Unreadable or corrupt files in dataset directory.
 - `DATA002`: Exact duplicate files and cross-split data leakage (train/val/test).
 - `DATA004`: Class distribution imbalance across dataset labels.
-- `DATA006`: Tabular CSV/NumPy NaN/Inf, constant columns, high missingness, and CSV schema drift.
+- `DATA003`: Image mode/channel and extreme resolution outliers.
+- `DATA006`: Tabular CSV/NumPy/Parquet NaN/Inf, constant columns, high missingness, and schema drift.
+- `DATA007`: Numeric train vs. val/test feature distribution drift.
 - `DATA008`: LLM SFT/JSONL corrupt lines, empty responses, cross-split prompt leakage, and overlong records.
 - `MODEL001`: 1-batch overfit smoke test.
 - `MODEL002`: Initial loss finiteness and sanity vs. theoretical random baseline `ln(C)`.
 - `MODEL003`: Gradient flow check for NaN/Inf, disconnected `grad is None`, dead, and exploding gradients.
 - `MODEL004`: Binary search for maximum OOM-safe `batch_size` with a safety margin.
 - `MODEL005`: DataLoader IO latency vs. forward/backward compute time ratio.
+- `MODEL006`: AMP (`bf16`/`fp16`) forward and gradient numerical stability.
 - `DOCTOR001`: Learning rate range test (`find_lr`) divergence and suggested LR window.
 - `DOCTOR002`: Live forward/backward NaN/Inf anomaly capture (`watch` context manager).
 
@@ -64,7 +73,8 @@ with dlpreflight.watch(model) as watcher:
 
 Start server via `dlpreflight mcp --transport stdio`. Exposed MCP tools:
 - `tool_audit_dataset`: Run dataset audit on a local path and return structured JSON findings.
-- `tool_run_preflight`: Load a PyTorch factory (`file.py:fn` or `pkg.mod:fn`) and run `MODEL001`-`MODEL005` preflight checks.
+- `tool_run_preflight`: Load a PyTorch factory (`file.py:fn` or `pkg.mod:fn`) and run `MODEL001`-`MODEL006` preflight checks.
+- `tool_find_lr`: Run a non-invasive learning-rate range test.
 - `tool_list_rules`: List available DLPreflight rules filtered by scope (`audit`, `preflight`, `doctor`).
 
 ## Key Files

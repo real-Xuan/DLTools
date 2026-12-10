@@ -5,7 +5,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-blue)](https://github.com/real-Xuan/DLTools)
 
 [English](README.md) | 简体中文
 
@@ -31,7 +31,7 @@
 你不需要为了用它重构代码或学习新的 `Trainer` 封装。DLPreflight 就像深度学习领域的 `ruff`，直接挂在你现有的 PyTorch / HuggingFace / 自定义训练脚本旁边，并严守三条工程底线：
 
 - **零状态污染**：所有 `preflight` 与 `find_lr` 探测均在 `preserve_state(model)` 内运行，退出时完整恢复权重、各子模块 `train()`/`eval()` 模式、`.grad` 以及 Python / NumPy / PyTorch / CUDA 随机数状态。
-- **核心纯标准库 & 扩展懒加载**：`dlpreflight.core` 零外部依赖；`import dlpreflight` 不会提前加载 `torch`、`PIL` 或 `mcp`。
+- **核心纯标准库 & 扩展懒加载**：`dlpreflight.core` 零外部依赖；`import dlpreflight` 不会提前加载 `torch`、`PIL`、`mcp` 或 `pyarrow`。
 - **流式低内存 & 证据封顶**：数据集体检按 64 KiB 分块读取，所有 `evidence` 样本列表严格封顶，大数据集也不会撑爆内存或 JSON 报告。
 
 ## 安装方式
@@ -47,6 +47,9 @@ pip install "dlpreflight[vision]"
 
 # 开启 PyTorch 起飞安检与训练听诊
 pip install "dlpreflight[torch]"
+
+# 开启 Parquet 流式检查
+pip install "dlpreflight[parquet]"
 
 # 全量安装（Vision + PyTorch + MCP Server）
 pip install "dlpreflight[all]"
@@ -86,9 +89,21 @@ dlpreflight rules
 dlpreflight rules --scope preflight
 ```
 
+项目配置可写入 `dlpreflight.toml`，或写入 `pyproject.toml` 的
+`[tool.dlpreflight]` 段：
+
+```toml
+[tool.dlpreflight]
+include = ["DATA001", "DATA006", "DATA007"]
+max_evidence = 10
+fail_fast = false
+```
+
+安装 `dlpreflight[parquet]` 后，`DATA006` 也会检查 Parquet 文件。
+
 ### 2. 2 行接入 PyTorch 起飞前安检
 
-在正式训练循环前加上两行代码即可完成 5 项安检，跑完后模型权重、模式与随机数状态丝毫不变：
+在正式训练循环前加上两行代码即可完成 6 项安检，跑完后模型权重、模式与随机数状态丝毫不变：
 
 ```python
 import dlpreflight
@@ -100,6 +115,8 @@ write_html_report(report, "preflight-report.html")
 
 assert report.passed, report.to_json()
 ```
+
+也可以通过工厂函数从命令行运行：`dlpreflight preflight file.py:factory`。
 
 如果只想跑部分规则，或你的 DataLoader 返回 `dict`（如 HuggingFace 格式），传入 `include` 和 `batch_unpacker` 即可：
 
@@ -141,7 +158,8 @@ if not wd.to_report().passed:
 dlpreflight mcp
 ```
 
-MCP 工具包括 `tool_audit_dataset`、`tool_list_rules` 和 `tool_run_preflight`。
+MCP 工具包括 `tool_audit_dataset`、`tool_list_rules`、`tool_run_preflight`
+和 `tool_find_lr`。
 
 MCP 客户端配置示例（`stdio`）：
 
@@ -162,17 +180,19 @@ MCP 客户端配置示例（`stdio`）：
 | :--- | :--- | :--- | :--- |
 | `DATA001` | `audit` | 空文件、截断或无法解码的损坏图像/数据（Pillow + 魔数降级） | 已实现 |
 | `DATA002` | `audit` | 跨划分（`train`/`val`/`test`）SHA-256 精确与 dHash 近似泄漏检测 | 已实现 |
+| `DATA003` | `audit` | 图像通道/模式异常与极端分辨率离群值 | 已实现 |
 | `DATA004` | `audit` | 类别严重不平衡比例、空类别目录与单样本类别告警 | 已实现 |
+| `DATA006` | `audit` | CSV/NumPy/Parquet 的 `NaN`/`Inf`、常量列、高缺失率与 Schema 漂移 | 已实现 |
+| `DATA007` | `audit` | 训练集与验证/测试集数值特征分布漂移 | 已实现 |
+| `DATA008` | `audit` | LLM SFT/JSONL 损坏行、空响应、跨划分提示词泄漏与超长记录 | 已实现 |
 | `MODEL001` | `preflight` | 1-batch 过拟合冒烟测试（验证模型能真正学下去） | 已实现 |
 | `MODEL002` | `preflight` | 初始 Loss 有限性及与理论随机基线（$\ln C$）偏离检查 | 已实现 |
 | `MODEL003` | `preflight` | 梯度流检查：`NaN`/`Inf`、断流（`grad is None`）、死梯度与梯度爆炸 | 已实现 |
 | `MODEL004` | `preflight` | 指数扩张 + 二分探测不 OOM 的最大安全 `batch_size` | 已实现 |
 | `MODEL005` | `preflight` | DataLoader IO 耗时与前向/反向计算耗时占比分析 | 已实现 |
+| `MODEL006` | `preflight` | AMP（`bf16`/`fp16`）前向与梯度数值稳定性 | 已实现 |
 | `DOCTOR001` | `doctor` | 零污染指数学习率范围测试（`find_lr`） | 已实现 |
 | `DOCTOR002` | `doctor` | 训练期前向/反向层间 `NaN`/`Inf`/爆炸实时听诊器（`watch`） | 已实现 |
-| `DATA003` | `audit` | 图像通道/模式异常与极端分辨率离群值 | 规划中（v0.3） |
-| `DATA006` | `audit` | 表格 CSV/NumPy 的 `NaN`/`Inf`、常量列、高缺失率与 CSV Schema 漂移 | 已实现 |
-| `DATA008` | `audit` | LLM SFT/JSONL 损坏行、空响应、跨划分提示词泄漏与超长记录 | 已实现 |
 
 ## 本地开发与测试
 

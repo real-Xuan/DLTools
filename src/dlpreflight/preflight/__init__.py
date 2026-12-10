@@ -5,6 +5,7 @@ from typing import Any
 
 from dlpreflight.core import Report, RuleRegistry, run_rules
 
+from .amp_rules import MODEL006_RULE
 from .context import PreflightContext, preserve_state
 from .grad_rules import MODEL003_RULE
 from .io_rules import MODEL005_RULE
@@ -22,6 +23,7 @@ def get_preflight_registry() -> RuleRegistry:
         MODEL003_RULE,
         MODEL004_RULE,
         MODEL005_RULE,
+        MODEL006_RULE,
     ):
         registry.register(rule)
     return registry

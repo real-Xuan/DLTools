@@ -105,7 +105,8 @@ def test_python310_parser_skips_unrelated_multiline_values(
     monkeypatch.setattr(config_module, "tomllib", None)
     project = tmp_path / "pyproject.toml"
     project.write_text(
-        '[project]\nkeywords = [\n  "ml",\n  "diagnostics",\n]\n'
+        '[project]\ndescription = """Unrelated text\nwith multiline content\n"""\n'
+        'keywords = [\n  "ml",\n  "diagnostics",\n]\n'
         '[tool.dlpreflight]\ninclude = ["DATA001"]\n',
         encoding="utf-8",
     )

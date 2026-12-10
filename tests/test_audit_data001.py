@@ -90,6 +90,14 @@ def test_visible_jsonl_is_reported_as_non_image_data(tmp_path: Path) -> None:
     assert finding.severity is Severity.INFO
 
 
+def test_visible_parquet_is_reported_as_non_image_data(tmp_path: Path) -> None:
+    (tmp_path / "train.parquet").touch()
+
+    finding = check_corrupt_files(AuditContext(tmp_path))[0]
+
+    assert finding.severity is Severity.INFO
+
+
 def test_corrupt_file_evidence_is_capped(tmp_path: Path) -> None:
     for index in range(5):
         path = tmp_path / f"{index}.jpg"
