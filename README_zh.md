@@ -6,6 +6,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
 [![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLTools)
+[![文档](https://img.shields.io/badge/文档-在线-blue)](https://real-xuan.github.io/DLTools/zh/)
 
 [English](README.md) | 简体中文
 
@@ -108,7 +109,7 @@ plugins = ["./checks/custom_rules.py:RULES"]
 
 ### 2. 2 行接入 PyTorch 起飞前安检
 
-在正式训练循环前加上两行代码即可完成 6 项安检，跑完后模型权重、模式与随机数状态丝毫不变：
+在正式训练循环前加上两行代码即可完成 7 项安检，跑完后模型权重、模式与随机数状态丝毫不变：
 
 ```python
 import dlpreflight
