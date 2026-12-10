@@ -9,6 +9,7 @@ import pytest
 from dlpreflight.mcp_server import (
     build_mcp_server,
     tool_audit_dataset,
+    tool_doctor,
     tool_find_lr,
     tool_list_rules,
     tool_run_preflight,
@@ -24,6 +25,7 @@ def test_tool_audit_dataset_returns_report_payload(tmp_path) -> None:
         "DATA002",
         "DATA003",
         "DATA004",
+        "DATA005",
         "DATA006",
         "DATA007",
         "DATA008",
@@ -42,6 +44,7 @@ def test_tool_list_rules_combines_sorted_scopes() -> None:
         "MODEL004",
         "MODEL005",
         "MODEL006",
+        "MODEL007",
     ]
     assert [rule["code"] for rule in tool_list_rules(scope="doctor")] == ["DOCTOR001"]
 
@@ -52,6 +55,7 @@ def test_tool_list_rules_includes_all_builtin_audit_rules() -> None:
         "DATA002",
         "DATA003",
         "DATA004",
+        "DATA005",
         "DATA006",
         "DATA007",
         "DATA008",
@@ -104,6 +108,7 @@ def test_build_mcp_server_registers_tools(monkeypatch) -> None:
         tool_run_preflight,
         tool_find_lr,
         tool_list_rules,
+        tool_doctor,
     ]
 
 
@@ -131,6 +136,7 @@ def test_tool_run_preflight_loads_file_factory_and_runs_all_rules(tmp_path) -> N
         "MODEL004",
         "MODEL005",
         "MODEL006",
+        "MODEL007",
     }
 
 

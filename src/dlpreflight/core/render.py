@@ -12,26 +12,35 @@ from dlpreflight.utils import optional_import
 def render_html(report: Report) -> str:
     """Render a report as a standalone HTML document."""
     status = "Passed" if report.passed else "Failed"
-    findings = []
+    findings: list[str] = []
+    timings = report.metadata.get("timings_ms", {})
     for finding in report.findings:
         severity = finding.severity.value
         evidence = json.dumps(finding.evidence, ensure_ascii=False, indent=2, sort_keys=True)
+        timing = timings.get(finding.code) if isinstance(timings, dict) else None
+        timing_badge = (
+            f'<span class="timing">{html.escape(str(timing))} ms</span>'
+            if timing is not None
+            else ""
+        )
         findings.append(
-            "<article class=\"finding\">"
-            f"<div class=\"finding-heading\"><span class=\"badge {html.escape(severity)}\">"
+            f'<article class="finding {html.escape(severity)}">'
+            f'<div class="finding-heading"><span class="badge {html.escape(severity)}">'
             f"{html.escape(severity.upper())}</span>"
             f"<code>{html.escape(finding.code)}</code>"
-            f"<h2>{html.escape(finding.title)}</h2></div>"
+            f"<h2>{html.escape(finding.title)}</h2>{timing_badge}</div>"
             f"<p>{html.escape(finding.summary)}</p>"
-            f"<h3>Evidence</h3><pre>{html.escape(evidence)}</pre>"
+            f"<details><summary>Evidence</summary><pre>{html.escape(evidence)}</pre></details>"
             f"<h3>Fix hint</h3><p>{html.escape(finding.fix_hint or 'None')}</p>"
             "</article>"
         )
+    payload = json.dumps(report.to_dict(), ensure_ascii=False).replace("&", "\\u0026")
+    payload = payload.replace("<", "\\u003c").replace(">", "\\u003e")
 
     return (
         "<!doctype html>\n"
-        "<html lang=\"en\"><head><meta charset=\"utf-8\">"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        '<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
         "<title>DLPreflight report</title><style>"
         ":root{color-scheme:light dark;font-family:system-ui,sans-serif;"
         "background:#101820;color:#f5f7fa}"
@@ -43,15 +52,47 @@ def render_html(report: Report) -> str:
         "font-weight:700}.pass{background:#176b45}.info{background:#315c86}"
         ".warn{background:#8c5a00}.error{background:#9e3434}"
         "pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}"
+        ".filters{display:flex;gap:.5rem;flex-wrap:wrap}.filters button,.copy{padding:.45rem .8rem}"
+        ".timing{margin-left:auto;font-size:.8rem;opacity:.8}"
+        "input[type=search]{padding:.55rem;width:min(100%,32rem);margin:.5rem 0}"
         "code,pre{font-family:ui-monospace,monospace}"
         "</style></head><body>"
         "<header><h1>DLPreflight report</h1>"
         f"<p>Target: <code>{html.escape(report.target)}</code></p>"
         f"<p>Scope: {html.escape(report.scope)}</p></header>"
-        f"<section class=\"summary\"><h2>{status}</h2>"
+        f'<section class="summary"><h2>{status}</h2>'
         f"<p>{report.error_count} error(s), {report.warn_count} warning(s), "
         f"{len(report.findings)} finding(s).</p></section>"
+        '<section class="summary"><div class="filters">'
+        + "".join(
+            f'<button type="button" data-filter="{severity}">{severity.upper()} '
+            f'<span class="filter-count" data-count="{severity}">0</span></button>'
+            for severity in ("all", "error", "warn", "pass", "info")
+        )
+        + '</div><label for="finding-search">Search findings</label>'
+        '<input id="finding-search" type="search" '
+        'placeholder="Search code, title, summary, evidence">'
+        '<button class="copy" type="button" id="copy-json">Copy JSON</button></section>'
         f"{''.join(findings)}"
+        f'<script type="application/json" id="report-json">{payload}</script>'
+        '<script type="text/javascript">'
+        "(()=>{const cards=[...document.querySelectorAll('.finding')],"
+        "search=document.querySelector('#finding-search');"
+        "let filter='all';const update=()=>{const q=search.value.toLowerCase();"
+        "const matches=cards.filter(card=>card.textContent.toLowerCase().includes(q));"
+        "cards.forEach(card=>{card.hidden=!((filter==='all'||card.classList.contains(filter))&&"
+        "card.textContent.toLowerCase().includes(q))});"
+        "document.querySelectorAll('[data-count]').forEach(node=>{const key=node.dataset.count;"
+        "node.textContent=key==='all'?matches.length:matches.filter(card=>card.classList.contains(key)).length});};"
+        "document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{"
+        "filter=button.dataset.filter;update()}));search.addEventListener('input',update);"
+        "document.querySelector('#copy-json').addEventListener('click',async()=>{const text="
+        "document.querySelector('#report-json').textContent;"
+        "try{await navigator.clipboard.writeText(text)}"
+        "catch(_){const area=document.createElement('textarea');"
+        "area.value=text;document.body.append(area);"
+        "area.select();document.execCommand('copy');area.remove()}});update()})();"
+        "</script>"
         "</body></html>"
     )
 
