@@ -71,6 +71,7 @@ def test_cli_preflight_runs_bundle_factory_as_json(tmp_path: Path) -> None:
         "MODEL004",
         "MODEL005",
         "MODEL006",
+        "MODEL007",
     }
 
 
@@ -132,6 +133,7 @@ def test_audit_dataset_runs_builtin_rules_and_records_timings(tmp_path: Path) ->
         "DATA002",
         "DATA003",
         "DATA004",
+        "DATA005",
         "DATA006",
         "DATA007",
         "DATA008",
@@ -143,6 +145,7 @@ def test_audit_dataset_runs_builtin_rules_and_records_timings(tmp_path: Path) ->
         "DATA002",
         "DATA003",
         "DATA004",
+        "DATA005",
         "DATA006",
         "DATA007",
         "DATA008",
@@ -228,6 +231,7 @@ def test_cli_audit_json_output(tmp_path: Path) -> None:
         "DATA002",
         "DATA003",
         "DATA004",
+        "DATA005",
         "DATA006",
         "DATA007",
         "DATA008",

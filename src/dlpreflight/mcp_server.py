@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from importlib import import_module
 from importlib.util import find_spec
+from pathlib import Path
 from typing import Any
 
 from dlpreflight.preflight.loader import load_preflight_bundle
@@ -17,14 +18,25 @@ def tool_audit_dataset(
     include: list[str] | None = None,
     exclude: list[str] | None = None,
     fail_fast: bool = False,
+    plugins: list[str] | None = None,
 ) -> dict[str, Any]:
     from dlpreflight.audit import audit_dataset
+    from dlpreflight.config import load_config
 
+    config = load_config(Path(path) if Path(path).is_dir() else None)
     report = audit_dataset(
         path,
         include=set(include) if include else None,
         exclude=set(exclude) if exclude else None,
         fail_fast=fail_fast,
+        **(
+            {
+                "plugins": config.plugins if plugins is None else plugins,
+                "plugin_base": config.source.parent if config.source else None,
+            }
+            if config.plugins or plugins
+            else {}
+        ),
     )
     return report.to_dict()
 
@@ -37,8 +49,12 @@ def tool_run_preflight(
     exclude: list[str] | None = None,
     fail_fast: bool = False,
     max_evidence: int = 20,
+    plugins: list[str] | None = None,
 ) -> dict[str, Any]:
     bundle = load_preflight_bundle(target)
+    from dlpreflight.config import load_config
+
+    config = load_config()
 
     from dlpreflight.preflight import preflight
 
@@ -55,6 +71,14 @@ def tool_run_preflight(
         device=device if device is not None else bundle.device,
         max_evidence=effective_max_evidence,
         batch_unpacker=bundle.batch_unpacker,
+        **(
+            {
+                "plugins": config.plugins if plugins is None else plugins,
+                "plugin_base": config.source.parent if config.source else None,
+            }
+            if config.plugins or plugins
+            else {}
+        ),
     )
     return report.to_dict()
 
@@ -95,20 +119,30 @@ def tool_find_lr(
     }
 
 
-def tool_list_rules(scope: str | None = None) -> list[dict[str, str]]:
+def tool_list_rules(
+    scope: str | None = None,
+) -> list[dict[str, str]]:
     if scope is not None and scope not in _VALID_SCOPES:
         valid = ", ".join(sorted(_VALID_SCOPES))
         raise ValueError(f"scope must be one of: {valid}")
 
+    from dlpreflight.config import load_config
+
+    config = load_config()
+    plugins = config.plugins
+    plugin_base = config.source.parent if config.source else None
     from dlpreflight.audit import get_audit_registry
     from dlpreflight.preflight import get_preflight_registry
 
-    registries = [get_audit_registry(), get_preflight_registry()]
+    registries = [
+        get_audit_registry(plugins, plugin_base=plugin_base),
+        get_preflight_registry(plugins, plugin_base=plugin_base),
+    ]
     if scope in (None, "doctor") and find_spec("dlpreflight.doctor") is not None:
         doctor = import_module("dlpreflight.doctor")
         get_doctor_registry = getattr(doctor, "get_doctor_registry", None)
         if get_doctor_registry is not None:
-            registries.append(get_doctor_registry())
+            registries.append(get_doctor_registry(plugins, plugin_base=plugin_base))
 
     return [
         {
@@ -118,11 +152,7 @@ def tool_list_rules(scope: str | None = None) -> list[dict[str, str]]:
             "description": rule.description,
         }
         for rule in sorted(
-            (
-                rule
-                for registry in registries
-                for rule in registry.list(scope=scope)
-            ),
+            (rule for registry in registries for rule in registry.list(scope=scope)),
             key=lambda rule: rule.code,
         )
     ]
@@ -138,7 +168,26 @@ def build_mcp_server(name: str = "dlpreflight") -> Any:
     server.tool()(tool_run_preflight)
     server.tool()(tool_find_lr)
     server.tool()(tool_list_rules)
+    server.tool()(tool_doctor)
     return server
+
+
+def tool_doctor(
+    target: str,
+    *,
+    min_lr: float = 1e-6,
+    max_lr: float = 1.0,
+    num_steps: int = 30,
+    device: str | None = None,
+) -> dict[str, Any]:
+    """Run the learning-rate doctor against a configured model factory."""
+    return tool_find_lr(
+        target,
+        min_lr=min_lr,
+        max_lr=max_lr,
+        num_steps=num_steps,
+        device=device,
+    )
 
 
 def serve_mcp(transport: str = "stdio") -> None:

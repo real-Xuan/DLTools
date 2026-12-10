@@ -7,7 +7,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLTools)
 
 English | [简体中文](README_zh.md)
 
@@ -53,7 +53,7 @@ pip install "dlpreflight[torch]"
 # Add streaming Parquet inspection
 pip install "dlpreflight[parquet]"
 
-# Everything (Vision + PyTorch + MCP server)
+# Everything (Vision + PyTorch + MCP server + Parquet)
 pip install "dlpreflight[all]"
 ```
 
@@ -73,7 +73,7 @@ data/
     └── dog/  (004.jpg, ...)
 ```
 
-Run a full audit from the terminal, export a standalone HTML report, or pipe clean JSON into CI:
+Run a full audit from the terminal, export an interactive offline HTML report, or use native CI formats:
 
 ```bash
 # Rich terminal report + standalone single-file HTML report
@@ -81,6 +81,8 @@ dlpreflight audit ./data --html report.html
 
 # CI-friendly JSON output (exits 0 on PASS, 1 on ERROR)
 dlpreflight audit ./data --format json --fail-fast
+dlpreflight audit ./data --format sarif
+dlpreflight audit ./data --format github --summary-md "$GITHUB_STEP_SUMMARY"
 
 # Run or skip specific rules
 dlpreflight audit ./data --include DATA001 --include DATA002
@@ -99,9 +101,12 @@ Project settings can go in `dlpreflight.toml` or `pyproject.toml` under
 include = ["DATA001", "DATA006", "DATA007"]
 max_evidence = 10
 fail_fast = false
+plugins = ["./checks/custom_rules.py:RULES"]
 ```
 
 `DATA006` also inspects Parquet files when installed with `dlpreflight[parquet]`.
+Custom rules can also be installed through the `dlpreflight.rules` package
+entry-point group. See the [five-minute plugin guide](docs/plugins.md).
 
 ### 2. Run 10-Second PyTorch Preflight Checks (2 Lines)
 
@@ -162,7 +167,7 @@ dlpreflight mcp
 ```
 
 MCP tools include `tool_audit_dataset`, `tool_list_rules`, `tool_run_preflight`,
-and `tool_find_lr`.
+`tool_find_lr`, and `tool_doctor`.
 
 Example MCP client configuration (`stdio`):
 
@@ -179,12 +184,16 @@ Example MCP client configuration (`stdio`):
 
 ## Built-in Rule Catalog
 
+Version 0.5.0 includes 17 built-in diagnostics across dataset audit, model
+preflight, and training doctor workflows.
+
 | Code | Scope | What It Checks | Status |
 | :--- | :--- | :--- | :--- |
 | `DATA001` | `audit` | Zero-byte, truncated, or unreadable image/data files (Pillow + magic-byte fallback) | Implemented |
 | `DATA002` | `audit` | Exact (SHA-256) & perceptual (64-bit dHash) cross-split leakage | Implemented |
 | `DATA003` | `audit` | Image mode/channel & extreme resolution outliers | Implemented |
 | `DATA004` | `audit` | Severe class imbalance ratio, empty class folders & singleton classes | Implemented |
+| `DATA005` | `audit` | Missing holdout split, cross-split class mismatch, and orphan files | Implemented |
 | `DATA006` | `audit` | CSV/NumPy/Parquet NaN/Inf, constant columns, high missingness, and schema drift | Implemented |
 | `DATA007` | `audit` | Train vs. val/test numeric feature distribution drift | Implemented |
 | `DATA008` | `audit` | LLM SFT/JSONL corrupt lines, empty responses, cross-split prompt leakage, and overlong records | Implemented |
@@ -194,6 +203,7 @@ Example MCP client configuration (`stdio`):
 | `MODEL004` | `preflight` | Exponential growth + binary search for max OOM-safe `batch_size` | Implemented |
 | `MODEL005` | `preflight` | DataLoader IO latency vs. forward/backward compute time ratio | Implemented |
 | `MODEL006` | `preflight` | AMP (`bf16`/`fp16`) forward and gradient numerical stability | Implemented |
+| `MODEL007` | `preflight` | BatchNorm batch-size-one, degenerate weights, and DDP unused parameters | Implemented |
 | `DOCTOR001` | `doctor` | Non-invasive exponential learning rate range test (`find_lr`) | Implemented |
 | `DOCTOR002` | `doctor` | Real-time forward/backward layer `NaN`/`Inf`/explosion watchdog (`watch`) | Implemented |
 

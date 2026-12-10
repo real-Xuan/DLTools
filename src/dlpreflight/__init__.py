@@ -2,7 +2,17 @@
 
 from importlib import import_module
 
-from .core import Finding, Report, RuleRegistry, RuleSpec, Severity, run_rules
+from .core import (
+    Finding,
+    Report,
+    RuleRegistry,
+    RuleSpec,
+    Severity,
+    render_github_annotations,
+    render_markdown_summary,
+    render_sarif,
+    run_rules,
+)
 from .preflight import preflight
 
 _LAZY_EXPORTS = {
@@ -21,6 +31,7 @@ def __getattr__(name: str):
     globals()[name] = attribute
     return attribute
 
+
 __all__ = [
     "Finding",
     "Report",
@@ -28,9 +39,12 @@ __all__ = [
     "RuleSpec",
     "Severity",
     "run_rules",
+    "render_sarif",
+    "render_github_annotations",
+    "render_markdown_summary",
     "audit_dataset",
     "preflight",
     "find_lr",
     "watch",
 ]
-__version__ = "0.4.0"
+__version__ = "0.5.0"
