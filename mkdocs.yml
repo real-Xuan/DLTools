@@ -1,7 +1,7 @@
 site_name: DLPreflight
-site_url: https://real-xuan.github.io/DLTools/
-repo_url: https://github.com/real-Xuan/DLTools
-repo_name: real-Xuan/DLTools
+site_url: https://real-xuan.github.io/DLPreflight/
+repo_url: https://github.com/real-Xuan/DLPreflight
+repo_name: real-Xuan/DLPreflight
 edit_uri: edit/master/docs/
 exclude_docs: |
   specs/**

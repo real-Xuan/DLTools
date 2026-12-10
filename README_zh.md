@@ -5,14 +5,14 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLTools)
-[![文档](https://img.shields.io/badge/文档-在线-blue)](https://real-xuan.github.io/DLTools/zh/)
+[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLPreflight)
+[![文档](https://img.shields.io/badge/文档-在线-blue)](https://real-xuan.github.io/DLPreflight/zh/)
 
 [English](README.md) | 简体中文
 
 ## 30 秒埋雷演示效果
 
-![DLPreflight 30 秒埋雷演示终端输出](https://raw.githubusercontent.com/real-Xuan/DLTools/master/docs/assets/demo-terminal.svg)
+![DLPreflight 30 秒埋雷演示终端输出](https://raw.githubusercontent.com/real-Xuan/DLPreflight/master/docs/assets/demo-terminal.svg)
 
 一行命令本地复现全部 5 个典型暗雷：`python examples/demo_sabotage.py`
 
@@ -207,8 +207,8 @@ MCP 客户端配置示例（`stdio`）：
 ## 本地开发与测试
 
 ```bash
-git clone https://github.com/real-Xuan/DLTools.git
-cd DLTools
+git clone https://github.com/real-Xuan/DLPreflight.git
+cd DLPreflight
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
 pip install -e ".[dev,vision]"
 ruff check .

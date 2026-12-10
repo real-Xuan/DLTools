@@ -4,7 +4,7 @@
   "title": "DLPreflight",
   "description": "Preflight checks and runtime diagnostics for PyTorch and deep learning datasets.",
   "repository": {
-    "url": "https://github.com/real-Xuan/DLTools",
+    "url": "https://github.com/real-Xuan/DLPreflight",
     "source": "github"
   },
   "version": "0.5.0",

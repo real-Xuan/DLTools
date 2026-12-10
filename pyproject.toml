@@ -63,9 +63,9 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/real-Xuan/DLTools"
-Repository = "https://github.com/real-Xuan/DLTools"
-Issues = "https://github.com/real-Xuan/DLTools/issues"
+Homepage = "https://github.com/real-Xuan/DLPreflight"
+Repository = "https://github.com/real-Xuan/DLPreflight"
+Issues = "https://github.com/real-Xuan/DLPreflight/issues"
 
 [project.scripts]
 dlpreflight = "dlpreflight.cli:main"

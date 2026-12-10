@@ -7,14 +7,14 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLTools)
-[![Documentation](https://img.shields.io/badge/docs-online-blue)](https://real-xuan.github.io/DLTools/)
+[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLPreflight)
+[![Documentation](https://img.shields.io/badge/docs-online-blue)](https://real-xuan.github.io/DLPreflight/)
 
 English | [简体中文](README_zh.md)
 
 ## 30-Second Sabotage Demo
 
-![DLPreflight 30-second sabotage demo terminal output](https://raw.githubusercontent.com/real-Xuan/DLTools/master/docs/assets/demo-terminal.svg)
+![DLPreflight 30-second sabotage demo terminal output](https://raw.githubusercontent.com/real-Xuan/DLPreflight/master/docs/assets/demo-terminal.svg)
 
 Reproduce all 5 planted bugs locally in one command: `python examples/demo_sabotage.py`
 
@@ -211,8 +211,8 @@ preflight, and training doctor workflows.
 ## Development
 
 ```bash
-git clone https://github.com/real-Xuan/DLTools.git
-cd DLTools
+git clone https://github.com/real-Xuan/DLPreflight.git
+cd DLPreflight
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
 pip install -e ".[dev,vision]"
 ruff check .

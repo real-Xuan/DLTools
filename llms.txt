@@ -2,7 +2,7 @@
 
 > Preflight checks and runtime diagnostics for deep learning. Catch dataset leakage, corrupt files, VRAM OOM, and silent PyTorch training bugs before burning GPU hours. Zero framework lock-in, pure-stdlib core, native MCP server for AI coding agents.
 
-Repository: https://github.com/real-Xuan/DLTools
+Repository: https://github.com/real-Xuan/DLPreflight
 License: MIT
 Python: >=3.10
 Version: 0.5.0
