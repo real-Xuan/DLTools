@@ -66,6 +66,28 @@ def test_github_annotations_escape_commands_and_skip_pass() -> None:
     assert "1 error(s)" in output
 
 
+def test_sample_paths_populate_ci_file_locations() -> None:
+    report = Report(target="dataset", scope="audit")
+    report.add(
+        Finding(
+            "DATA001",
+            Severity.ERROR,
+            "Corrupt file",
+            "Unreadable sample",
+            {"sample_paths": ["images/broken.png"]},
+        )
+    )
+
+    sarif = json.loads(render_sarif(report))
+    assert (
+        sarif["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"][
+            "uri"
+        ]
+        == "images/broken.png"
+    )
+    assert "file=images/broken.png" in render_github_annotations(report)
+
+
 def test_markdown_summary_contains_counts_and_recommendations() -> None:
     output = render_markdown_summary(_report())
 

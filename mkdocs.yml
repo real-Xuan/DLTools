@@ -1,0 +1,69 @@
+site_name: DLPreflight
+site_url: https://real-xuan.github.io/DLTools/
+repo_url: https://github.com/real-Xuan/DLTools
+repo_name: real-Xuan/DLTools
+edit_uri: edit/master/docs/
+exclude_docs: |
+  specs/**
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search:
+      lang:
+        - en
+        - zh
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Guides:
+      - Dataset Audit (Vision, Tabular, LLM): guides/dataset-audit.md
+      - PyTorch Model Preflight: guides/model-preflight.md
+      - Training Doctor (LR & Watchdog): guides/training-doctor.md
+      - CI/CD & AI Agents (MCP): guides/ci-and-mcp.md
+      - Custom Rule Plugins: plugins.md
+  - Reference:
+      - Built-in Rules (17): reference/rules.md
+      - CLI, Config & Formats: reference/cli-and-config.md
+      - Architecture: architecture.md
+  - 中文文档:
+      - 5 分钟看懂 DLPreflight: zh/index.md
+      - 场景 1：开训前数据集体检: zh/guides/dataset-audit.md
+      - 场景 2：PyTorch 模型 10 秒安检: zh/guides/model-preflight.md
+      - 场景 3：训练炸了怎么查 (LR & Watchdog): zh/guides/training-doctor.md
+      - 场景 4：接入 GitHub CI 与 MCP: zh/guides/ci-and-mcp.md
+      - 编写自定义规则插件: zh/plugins.md
+      - 17 条内置规则速查手册: zh/reference/rules.md

@@ -11,7 +11,7 @@ def _file_path(evidence: dict[str, Any]) -> str | None:
         value = evidence.get(key)
         if isinstance(value, str) and value:
             return value
-    for key in ("sample_files", "corrupted_files", "files"):
+    for key in ("sample_files", "sample_paths", "corrupted_files", "files"):
         values = evidence.get(key)
         if isinstance(values, (list, tuple)) and values and isinstance(values[0], str):
             return values[0]

@@ -8,6 +8,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
 [![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLTools)
+[![Documentation](https://img.shields.io/badge/docs-online-blue)](https://real-xuan.github.io/DLTools/)
 
 English | [简体中文](README_zh.md)
 

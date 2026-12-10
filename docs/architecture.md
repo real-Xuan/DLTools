@@ -56,7 +56,6 @@ src/dlpreflight/
 | `MODEL007` | `preflight` | BatchNorm batch-size-one, degenerate weights, and DDP unused parameters | M2 (`T25`) |
 | `DOCTOR001` | `doctor` | LR Range Test (`find_lr`) | M3 |
 | `DOCTOR002` | `doctor` | Non-invasive training-time NaN/Inf layer watchdog (`watch`) | M3 |
-| `DOCTOR002` | `doctor` | Non-invasive NaN/explosion layer watchdog (`watch`) | M3 |
 
 ---
 
