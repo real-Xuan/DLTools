@@ -136,3 +136,53 @@ def test_evidence_lists_respect_context_limit(tmp_path: Path) -> None:
     assert finding.evidence["high_missing_column_count"] == 1
     assert len(finding.evidence["high_missing_columns"]) == 1
     assert len(finding.evidence["sample_issues"]) <= 1
+
+
+def test_parquet_only_without_pyarrow_is_skipped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dlpreflight.audit import tabular_rules
+
+    (tmp_path / "train.parquet").touch()
+    monkeypatch.setattr(tabular_rules, "load_pyarrow_parquet", lambda: None)
+
+    finding = _finding(tmp_path)
+
+    assert finding.severity is Severity.INFO
+    assert finding.title == "Parquet inspection skipped"
+    assert finding.evidence["parquet_available"] is False
+    assert finding.evidence["parquet_skipped_count"] == 1
+
+
+def test_parquet_quality_and_schema_checks(tmp_path: Path) -> None:
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
+
+    train = tmp_path / "train"
+    val = tmp_path / "val"
+    train.mkdir()
+    val.mkdir()
+    pq.write_table(pa.table({"a": [1.0, 2.0], "b": [3.0, 4.0]}), train / "data.parquet")
+    pq.write_table(pa.table({"a": [5.0, 6.0], "b": [7.0, 8.0]}), val / "data.parquet")
+    assert _finding(tmp_path).severity is Severity.PASS
+
+    pq.write_table(pa.table({"a": [float("nan")]}), tmp_path / "bad.parquet")
+    finding = _finding(tmp_path)
+    assert finding.severity is Severity.ERROR
+    assert finding.evidence["non_finite_count"] == 1
+    (tmp_path / "bad.parquet").unlink()
+
+    pq.write_table(
+        pa.table({"constant": [1, 1, 1], "missing": [None, None, 5]}),
+        train / "data.parquet",
+    )
+    pq.write_table(
+        pa.table({"constant": [2, 3, 4], "missing": [1, 2, 3]}), val / "data.parquet"
+    )
+    finding = _finding(tmp_path)
+    assert finding.severity is Severity.WARN
+    assert finding.evidence["constant_column_count"] == 1
+    assert finding.evidence["high_missing_column_count"] == 1
+
+    pq.write_table(pa.table({"different": [5, 6]}), val / "data.parquet")
+    assert _finding(tmp_path).severity is Severity.ERROR

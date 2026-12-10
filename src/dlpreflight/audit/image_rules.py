@@ -96,7 +96,7 @@ def check_corrupt_files(ctx: AuditContext) -> list[Finding]:
             )
         ]
     if scanned_count == 0:
-        non_image_extensions = {".csv", ".npy", ".npz", ".jsonl"}
+        non_image_extensions = {".csv", ".npy", ".npz", ".parquet", ".jsonl"}
         has_non_image_files = False
         for _directory, subdirs, names in os.walk(ctx.root):
             subdirs[:] = [name for name in subdirs if not name.startswith(".")]

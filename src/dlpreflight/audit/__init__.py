@@ -5,6 +5,7 @@ from pathlib import Path
 from dlpreflight.core import Report, RuleRegistry, run_rules
 
 from .context import AuditContext, SampleRecord
+from .drift_rules import DATA007_RULE, check_feature_drift
 from .image_rules import DATA001_RULE, check_corrupt_files
 from .image_stats_rules import DATA003_RULE, check_image_consistency
 from .jsonl_rules import DATA008_RULE
@@ -22,6 +23,7 @@ def get_audit_registry() -> RuleRegistry:
         DATA003_RULE,
         DATA004_RULE,
         DATA006_RULE,
+        DATA007_RULE,
         DATA008_RULE,
     ):
         registry.register(rule)
@@ -34,10 +36,11 @@ def audit_dataset(
     include: set[str] | None = None,
     exclude: set[str] | None = None,
     fail_fast: bool = False,
+    max_evidence: int = 20,
 ) -> Report:
     """Run selected built-in audit rules against a dataset directory."""
     root = Path(path)
-    context = AuditContext(root)
+    context = AuditContext(root, max_evidence=max_evidence)
     rules = get_audit_registry().list(scope="audit", include=include, exclude=exclude)
     return run_rules(
         rules,
@@ -55,9 +58,11 @@ __all__ = [
     "DATA003_RULE",
     "DATA004_RULE",
     "DATA006_RULE",
+    "DATA007_RULE",
     "DATA008_RULE",
     "check_corrupt_files",
     "check_image_consistency",
+    "check_feature_drift",
     "get_audit_registry",
     "audit_dataset",
 ]

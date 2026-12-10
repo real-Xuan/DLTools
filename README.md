@@ -7,7 +7,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-blue)](https://github.com/real-Xuan/DLTools)
 
 English | [简体中文](README_zh.md)
 
@@ -33,7 +33,7 @@ Most failed deep learning runs do not crash on step 1 — they **fail silently**
 You never rewrite your training loop or adopt a new `Trainer` abstraction. Like `ruff` for Python, **DLPreflight** runs beside any PyTorch, HuggingFace, or custom script with three hard engineering guarantees:
 
 - **Zero State Pollution**: Every `preflight` and `find_lr` probe runs inside `preserve_state(model)`, restoring weights, per-submodule `train()`/`eval()` modes, `.grad`, and Python/NumPy/PyTorch/CUDA RNG states on exit.
-- **Zero-Dependency Core & Lazy Extras**: `dlpreflight.core` uses Python stdlib only; `import dlpreflight` never imports `torch`, `PIL`, or `mcp` until you call a feature that needs them.
+- **Zero-Dependency Core & Lazy Extras**: `dlpreflight.core` uses Python stdlib only; `import dlpreflight` never imports `torch`, `PIL`, `mcp`, or `pyarrow` until you call a feature that needs them.
 - **Streaming & Bounded Memory**: Dataset checks stream files in 64 KiB chunks and cap `evidence` payloads so large datasets never blow up RAM or JSON reports.
 
 ## Installation
@@ -49,6 +49,9 @@ pip install "dlpreflight[vision]"
 
 # Add PyTorch preflight & training doctor
 pip install "dlpreflight[torch]"
+
+# Add streaming Parquet inspection
+pip install "dlpreflight[parquet]"
 
 # Everything (Vision + PyTorch + MCP server)
 pip install "dlpreflight[all]"
@@ -88,6 +91,18 @@ dlpreflight rules
 dlpreflight rules --scope preflight
 ```
 
+Project settings can go in `dlpreflight.toml` or `pyproject.toml` under
+`[tool.dlpreflight]`:
+
+```toml
+[tool.dlpreflight]
+include = ["DATA001", "DATA006", "DATA007"]
+max_evidence = 10
+fail_fast = false
+```
+
+`DATA006` also inspects Parquet files when installed with `dlpreflight[parquet]`.
+
 ### 2. Run 10-Second PyTorch Preflight Checks (2 Lines)
 
 Drop `dlpreflight.preflight()` right before your training loop. Your model weights, `train()`/`eval()` modes, gradients, and RNG state remain untouched afterward:
@@ -102,6 +117,9 @@ write_html_report(report, "preflight-report.html")
 
 assert report.passed, report.to_json()
 ```
+
+The same check can be launched from a factory on the command line:
+`dlpreflight preflight file.py:factory`.
 
 Need only specific checks or custom batch unpacking (e.g. HuggingFace `dict` batches)?
 
@@ -143,7 +161,8 @@ Expose DLPreflight dataset auditing and rule discovery directly to Cursor, Claud
 dlpreflight mcp
 ```
 
-MCP tools include `tool_audit_dataset`, `tool_list_rules`, and `tool_run_preflight`.
+MCP tools include `tool_audit_dataset`, `tool_list_rules`, `tool_run_preflight`,
+and `tool_find_lr`.
 
 Example MCP client configuration (`stdio`):
 
@@ -164,17 +183,19 @@ Example MCP client configuration (`stdio`):
 | :--- | :--- | :--- | :--- |
 | `DATA001` | `audit` | Zero-byte, truncated, or unreadable image/data files (Pillow + magic-byte fallback) | Implemented |
 | `DATA002` | `audit` | Exact (SHA-256) & perceptual (64-bit dHash) cross-split leakage | Implemented |
+| `DATA003` | `audit` | Image mode/channel & extreme resolution outliers | Implemented |
 | `DATA004` | `audit` | Severe class imbalance ratio, empty class folders & singleton classes | Implemented |
+| `DATA006` | `audit` | CSV/NumPy/Parquet NaN/Inf, constant columns, high missingness, and schema drift | Implemented |
+| `DATA007` | `audit` | Train vs. val/test numeric feature distribution drift | Implemented |
+| `DATA008` | `audit` | LLM SFT/JSONL corrupt lines, empty responses, cross-split prompt leakage, and overlong records | Implemented |
 | `MODEL001` | `preflight` | 1-batch overfit smoke test (verifies the model can actually learn) | Implemented |
 | `MODEL002` | `preflight` | Initial loss finiteness & sanity vs. random classification baseline ($\ln C$) | Implemented |
 | `MODEL003` | `preflight` | Gradient flow: `NaN`/`Inf`, disconnected (`grad is None`), dead & exploding params | Implemented |
 | `MODEL004` | `preflight` | Exponential growth + binary search for max OOM-safe `batch_size` | Implemented |
 | `MODEL005` | `preflight` | DataLoader IO latency vs. forward/backward compute time ratio | Implemented |
+| `MODEL006` | `preflight` | AMP (`bf16`/`fp16`) forward and gradient numerical stability | Implemented |
 | `DOCTOR001` | `doctor` | Non-invasive exponential learning rate range test (`find_lr`) | Implemented |
 | `DOCTOR002` | `doctor` | Real-time forward/backward layer `NaN`/`Inf`/explosion watchdog (`watch`) | Implemented |
-| `DATA003` | `audit` | Image mode/channel & extreme resolution outlier detection | Roadmap (v0.3) |
-| `DATA006` | `audit` | Tabular CSV/NumPy `NaN`/`Inf`, constant columns, high missingness, and CSV schema drift | Implemented |
-| `DATA008` | `audit` | LLM SFT/JSONL corrupt lines, empty responses, cross-split prompt leakage, and overlong records | Implemented |
 
 ## Development
 

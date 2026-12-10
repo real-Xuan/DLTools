@@ -70,6 +70,7 @@ def test_cli_preflight_runs_bundle_factory_as_json(tmp_path: Path) -> None:
         "MODEL003",
         "MODEL004",
         "MODEL005",
+        "MODEL006",
     }
 
 
@@ -132,6 +133,7 @@ def test_audit_dataset_runs_builtin_rules_and_records_timings(tmp_path: Path) ->
         "DATA003",
         "DATA004",
         "DATA006",
+        "DATA007",
         "DATA008",
     }
     assert {finding.code for finding in report.findings} == expected_codes
@@ -142,6 +144,7 @@ def test_audit_dataset_runs_builtin_rules_and_records_timings(tmp_path: Path) ->
         "DATA003",
         "DATA004",
         "DATA006",
+        "DATA007",
         "DATA008",
     ]
     assert {rule.code for rule in get_audit_registry().list()} == expected_codes
@@ -226,8 +229,31 @@ def test_cli_audit_json_output(tmp_path: Path) -> None:
         "DATA003",
         "DATA004",
         "DATA006",
+        "DATA007",
         "DATA008",
     }
+
+
+def test_cli_audit_passes_configured_evidence_limit(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from dlpreflight.cli import build_app
+
+    dataset = tmp_path / "dataset"
+    dataset.mkdir()
+    (dataset / "empty.jpg").touch()
+    (tmp_path / "dlpreflight.toml").write_text(
+        "include = ['DATA001']\nmax_evidence = 0\n", encoding="utf-8"
+    )
+
+    result = CliRunner().invoke(
+        build_app(), ["audit", str(dataset), "--format", "json"]
+    )
+
+    assert result.exit_code == 1
+    finding = json.loads(result.stdout)["findings"][0]
+    assert finding["code"] == "DATA001"
+    assert finding["evidence"]["sample_paths"] == []
 
 
 def test_cli_nonexistent_dataset_has_clear_error(tmp_path: Path) -> None:

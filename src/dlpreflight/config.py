@@ -77,6 +77,8 @@ def _parse_toml(text: str) -> dict[str, Any]:
                 if not isinstance(node, dict):
                     raise ValueError(f"Invalid TOML section: {line}")
             continue
+        if section not in {(), ("dlpreflight",), ("tool", "dlpreflight")}:
+            continue
         if "=" not in line:
             raise ValueError(f"Invalid TOML assignment: {line}")
         key, raw_value = (part.strip() for part in line.split("=", 1))
@@ -85,8 +87,6 @@ def _parse_toml(text: str) -> dict[str, Any]:
         while raw_value.count("[") > raw_value.count("]") and index < len(lines):
             raw_value += "\n" + _strip_comment(lines[index])
             index += 1
-        if section not in {(), ("dlpreflight",), ("tool", "dlpreflight")}:
-            continue
         if section == () and key not in {"include", "exclude", "fail_fast", "max_evidence"}:
             continue
         node = data
