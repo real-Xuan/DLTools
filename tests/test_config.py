@@ -95,3 +95,21 @@ def test_python310_parser_handles_comments_sections_and_multiline_lists() -> Non
 def test_python310_parser_rejects_malformed_toml() -> None:
     with pytest.raises(ValueError):
         _parse_toml("[tool.dlpreflight]\nfail_fast = maybe\n")
+
+
+def test_python310_parser_skips_unrelated_multiline_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import dlpreflight.config as config_module
+
+    monkeypatch.setattr(config_module, "tomllib", None)
+    project = tmp_path / "pyproject.toml"
+    project.write_text(
+        '[project]\nkeywords = [\n  "ml",\n  "diagnostics",\n]\n'
+        '[tool.dlpreflight]\ninclude = ["DATA001"]\n',
+        encoding="utf-8",
+    )
+
+    config = load_config(tmp_path)
+
+    assert config.include == ("DATA001",)

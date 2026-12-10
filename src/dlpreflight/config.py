@@ -82,13 +82,13 @@ def _parse_toml(text: str) -> dict[str, Any]:
         key, raw_value = (part.strip() for part in line.split("=", 1))
         if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
             raise ValueError(f"Invalid TOML key: {key}")
+        while raw_value.count("[") > raw_value.count("]") and index < len(lines):
+            raw_value += "\n" + _strip_comment(lines[index])
+            index += 1
         if section not in {(), ("dlpreflight",), ("tool", "dlpreflight")}:
             continue
         if section == () and key not in {"include", "exclude", "fail_fast", "max_evidence"}:
             continue
-        while raw_value.count("[") > raw_value.count("]") and index < len(lines):
-            raw_value += "\n" + _strip_comment(lines[index])
-            index += 1
         node = data
         for part in section:
             node = node[part]
