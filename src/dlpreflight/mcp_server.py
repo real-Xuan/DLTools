@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import importlib.util
 from importlib import import_module
 from importlib.util import find_spec
-from pathlib import Path
 from typing import Any
 
+from dlpreflight.preflight.loader import load_preflight_bundle
 from dlpreflight.utils import optional_import
 
 _MCP_INSTALL_HINT = "pip install dlpreflight[mcp]"
@@ -39,67 +38,61 @@ def tool_run_preflight(
     fail_fast: bool = False,
     max_evidence: int = 20,
 ) -> dict[str, Any]:
-    if not isinstance(target, str) or not target or ":" not in target:
-        raise ValueError("target must be a non-empty 'module_or_path:attribute' string")
-    module_or_path, attr_name = target.rsplit(":", 1)
-    if not module_or_path or not attr_name:
-        raise ValueError("target must include both module_or_path and attribute")
-
-    path = Path(module_or_path)
-    if module_or_path.endswith(".py") or path.is_file():
-        if not path.is_file():
-            raise FileNotFoundError(module_or_path)
-        spec = importlib.util.spec_from_file_location(
-            f"_dlpreflight_mcp_target_{abs(hash(path.resolve()))}",
-            path,
-        )
-        if spec is None or spec.loader is None:
-            raise ImportError(f"Unable to load target file: {module_or_path}")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-    else:
-        module = import_module(module_or_path)
-
-    factory = getattr(module, attr_name, None)
-    if not callable(factory):
-        raise TypeError(f"Target attribute is not callable: {attr_name}")
-
-    bundle = factory()
-    batch_unpacker = None
-    bundle_device = None
-    bundle_max_evidence = None
-    if isinstance(bundle, (tuple, list)) and len(bundle) == 3:
-        model, dataloader, loss_fn = bundle
-    elif isinstance(bundle, dict):
-        required = {"model", "dataloader", "loss_fn"}
-        missing = required - bundle.keys()
-        if missing:
-            missing_keys = ", ".join(sorted(missing))
-            raise ValueError(f"Factory result is missing required keys: {missing_keys}")
-        model, dataloader, loss_fn = (bundle[key] for key in ("model", "dataloader", "loss_fn"))
-        bundle_device = bundle.get("device")
-        bundle_max_evidence = bundle.get("max_evidence")
-        batch_unpacker = bundle.get("batch_unpacker")
-    else:
-        raise ValueError("Factory must return a 3-item tuple/list or a bundle dictionary")
+    bundle = load_preflight_bundle(target)
 
     from dlpreflight.preflight import preflight
 
     effective_max_evidence = max_evidence
-    if max_evidence == 20 and bundle_max_evidence is not None:
-        effective_max_evidence = bundle_max_evidence
+    if max_evidence == 20 and bundle.max_evidence is not None:
+        effective_max_evidence = bundle.max_evidence
     report = preflight(
-        model,
-        dataloader,
-        loss_fn,
+        bundle.model,
+        bundle.dataloader,
+        bundle.loss_fn,
         include=set(include) if include else None,
         exclude=set(exclude) if exclude else None,
         fail_fast=fail_fast,
-        device=device if device is not None else bundle_device,
+        device=device if device is not None else bundle.device,
         max_evidence=effective_max_evidence,
-        batch_unpacker=batch_unpacker,
+        batch_unpacker=bundle.batch_unpacker,
     )
     return report.to_dict()
+
+
+def tool_find_lr(
+    target: str,
+    *,
+    min_lr: float = 1e-6,
+    max_lr: float = 1.0,
+    num_steps: int = 30,
+    smooth_beta: float = 0.05,
+    diverge_factor: float = 4.0,
+    device: str | None = None,
+) -> dict[str, Any]:
+    bundle = load_preflight_bundle(target)
+    from dlpreflight.doctor import find_lr
+
+    result = find_lr(
+        bundle.model,
+        bundle.dataloader,
+        bundle.loss_fn,
+        min_lr=min_lr,
+        max_lr=max_lr,
+        num_steps=num_steps,
+        smooth_beta=smooth_beta,
+        diverge_factor=diverge_factor,
+        device=device if device is not None else bundle.device,
+        batch_unpacker=bundle.batch_unpacker,
+    )
+    return {
+        "scope": "doctor",
+        "suggested_lr": result.suggested_lr,
+        "min_loss_lr": result.min_loss_lr,
+        "min_loss": result.min_loss,
+        "lrs": list(result.lrs),
+        "losses": list(result.losses),
+        "finding": result.finding.to_dict(),
+    }
 
 
 def tool_list_rules(scope: str | None = None) -> list[dict[str, str]]:
@@ -143,6 +136,7 @@ def build_mcp_server(name: str = "dlpreflight") -> Any:
     server = server_cls(name)
     server.tool()(tool_audit_dataset)
     server.tool()(tool_run_preflight)
+    server.tool()(tool_find_lr)
     server.tool()(tool_list_rules)
     return server
 
