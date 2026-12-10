@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +20,7 @@ class DLPreflightConfig:
     fail_fast: bool = False
     max_evidence: int = 20
     source: Path | None = None
+    plugins: list[str] = field(default_factory=list)
 
 
 def _strip_comment(line: str) -> str:
@@ -87,7 +88,13 @@ def _parse_toml(text: str) -> dict[str, Any]:
         while raw_value.count("[") > raw_value.count("]") and index < len(lines):
             raw_value += "\n" + _strip_comment(lines[index])
             index += 1
-        if section == () and key not in {"include", "exclude", "fail_fast", "max_evidence"}:
+        if section == () and key not in {
+            "include",
+            "exclude",
+            "plugins",
+            "fail_fast",
+            "max_evidence",
+        }:
             continue
         node = data
         for part in section:
@@ -117,19 +124,21 @@ def _validated(values: Any, source: Path) -> DLPreflightConfig:
             or any(not isinstance(item, str) or not item.strip() for item in items)
         ):
             raise ValueError(f"{name} must be a list of non-empty strings")
+    plugins = values.get("plugins", [])
+    if not isinstance(plugins, (list, tuple)) or any(
+        not isinstance(item, str) or not item.strip() for item in plugins
+    ):
+        raise ValueError("plugins must be a list of non-empty strings")
     fail_fast = values.get("fail_fast", False)
     if not isinstance(fail_fast, bool):
         raise ValueError("fail_fast must be a boolean")
     max_evidence = values.get("max_evidence", 20)
-    if (
-        isinstance(max_evidence, bool)
-        or not isinstance(max_evidence, int)
-        or max_evidence < 0
-    ):
+    if isinstance(max_evidence, bool) or not isinstance(max_evidence, int) or max_evidence < 0:
         raise ValueError("max_evidence must be a non-negative integer")
     return DLPreflightConfig(
         include=tuple(include) if include is not None else None,
         exclude=tuple(exclude) if exclude is not None else None,
+        plugins=list(plugins),
         fail_fast=fail_fast,
         max_evidence=max_evidence,
         source=source,

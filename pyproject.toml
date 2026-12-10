@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dlpreflight"
-version = "0.4.0"
+version = "0.5.0"
 description = "Preflight checks and runtime diagnostics for deep learning — catch dataset leakage, OOM, and silent training bugs before burning GPU hours."
 readme = "README.md"
 requires-python = ">=3.10"

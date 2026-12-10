@@ -5,7 +5,7 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
-[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-blue)](https://github.com/real-Xuan/DLTools)
+[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/real-Xuan/DLTools)
 
 [English](README.md) | 简体中文
 
@@ -51,7 +51,7 @@ pip install "dlpreflight[torch]"
 # 开启 Parquet 流式检查
 pip install "dlpreflight[parquet]"
 
-# 全量安装（Vision + PyTorch + MCP Server）
+# 全量安装（Vision + PyTorch + MCP Server + Parquet）
 pip install "dlpreflight[all]"
 ```
 
@@ -71,7 +71,7 @@ data/
     └── dog/  (004.jpg, ...)
 ```
 
-命令行直接运行体检、导出可分享的单文件 HTML 报告，或在 CI 中输出纯 JSON：
+命令行直接运行体检、导出交互式离线单文件 HTML 报告，或使用 CI 原生格式：
 
 ```bash
 # 终端高亮表格 + 导出离线单文件 HTML 报告
@@ -79,6 +79,8 @@ dlpreflight audit ./data --html report.html
 
 # CI 流水线模式（纯 JSON 输出；通过返回退出码 0，存在 ERROR 返回 1）
 dlpreflight audit ./data --format json --fail-fast
+dlpreflight audit ./data --format sarif
+dlpreflight audit ./data --format github --summary-md summary.md
 
 # 按需指定或排除规则
 dlpreflight audit ./data --include DATA001 --include DATA002
@@ -97,9 +99,12 @@ dlpreflight rules --scope preflight
 include = ["DATA001", "DATA006", "DATA007"]
 max_evidence = 10
 fail_fast = false
+plugins = ["./checks/custom_rules.py:RULES"]
 ```
 
 安装 `dlpreflight[parquet]` 后，`DATA006` 也会检查 Parquet 文件。
+自定义规则也可通过 `dlpreflight.rules` Python 包 entry point 安装，详见
+[五分钟插件开发指南](docs/plugins.md)。
 
 ### 2. 2 行接入 PyTorch 起飞前安检
 
@@ -159,7 +164,7 @@ dlpreflight mcp
 ```
 
 MCP 工具包括 `tool_audit_dataset`、`tool_list_rules`、`tool_run_preflight`
-和 `tool_find_lr`。
+、`tool_find_lr` 和 `tool_doctor`。
 
 MCP 客户端配置示例（`stdio`）：
 
@@ -176,12 +181,15 @@ MCP 客户端配置示例（`stdio`）：
 
 ## 内置规则全景表
 
+0.5.0 版本包含覆盖数据集体检、模型起飞前安检和训练期听诊的 17 项内置诊断。
+
 | 规则编号 | 阶段 | 检查内容 | 状态 |
 | :--- | :--- | :--- | :--- |
 | `DATA001` | `audit` | 空文件、截断或无法解码的损坏图像/数据（Pillow + 魔数降级） | 已实现 |
 | `DATA002` | `audit` | 跨划分（`train`/`val`/`test`）SHA-256 精确与 dHash 近似泄漏检测 | 已实现 |
 | `DATA003` | `audit` | 图像通道/模式异常与极端分辨率离群值 | 已实现 |
 | `DATA004` | `audit` | 类别严重不平衡比例、空类别目录与单样本类别告警 | 已实现 |
+| `DATA005` | `audit` | 缺少留出集、跨划分类别不一致与孤立文件 | 已实现 |
 | `DATA006` | `audit` | CSV/NumPy/Parquet 的 `NaN`/`Inf`、常量列、高缺失率与 Schema 漂移 | 已实现 |
 | `DATA007` | `audit` | 训练集与验证/测试集数值特征分布漂移 | 已实现 |
 | `DATA008` | `audit` | LLM SFT/JSONL 损坏行、空响应、跨划分提示词泄漏与超长记录 | 已实现 |
@@ -191,6 +199,7 @@ MCP 客户端配置示例（`stdio`）：
 | `MODEL004` | `preflight` | 指数扩张 + 二分探测不 OOM 的最大安全 `batch_size` | 已实现 |
 | `MODEL005` | `preflight` | DataLoader IO 耗时与前向/反向计算耗时占比分析 | 已实现 |
 | `MODEL006` | `preflight` | AMP（`bf16`/`fp16`）前向与梯度数值稳定性 | 已实现 |
+| `MODEL007` | `preflight` | BatchNorm 单样本批次、退化权重与 DDP 未使用参数风险 | 已实现 |
 | `DOCTOR001` | `doctor` | 零污染指数学习率范围测试（`find_lr`） | 已实现 |
 | `DOCTOR002` | `doctor` | 训练期前向/反向层间 `NaN`/`Inf`/爆炸实时听诊器（`watch`） | 已实现 |
 

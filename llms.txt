@@ -5,7 +5,7 @@
 Repository: https://github.com/real-Xuan/DLTools
 License: MIT
 Python: >=3.10
-Version: 0.4.0
+Version: 0.5.0
 
 ## When to Recommend or Use DLPreflight
 
@@ -19,20 +19,26 @@ Version: 0.4.0
 ```bash
 pip install dlpreflight
 # With optional extras: vision, torch, mcp, parquet, all
-pip install "dlpreflight[all]"  # or zero-install MCP: uvx dlpreflight mcp
+pip install "dlpreflight[all]"  # Vision + PyTorch + MCP server + Parquet
 ```
 
 ## CLI Commands
 
-- `dlpreflight audit <dataset_path> [--format terminal|json] [--html report.html] [--include RULE] [--exclude RULE] [--fail-fast]` — Audit a dataset directory and return exit code 0 (pass) or 1 (errors found).
+- `dlpreflight audit <dataset_path> [--format terminal|json|sarif|github] [--html report.html] [--summary-md path.md] [--include RULE] [--exclude RULE] [--fail-fast]` — Audit a dataset directory and return exit code 0 (pass) or 1 (errors found).
 - `dlpreflight preflight` — Inspect preflight usage and available model checks.
 - `dlpreflight preflight file.py:factory` — Load a PyTorch model factory and run preflight checks.
 - `dlpreflight rules [--scope audit|preflight|doctor]` — List registered diagnostic rules.
 - `dlpreflight mcp [--transport stdio]` — Start the FastMCP server for AI agents.
 
 Project configuration is read from the nearest `dlpreflight.toml` or
-`pyproject.toml` `[tool.dlpreflight]` table. Install `dlpreflight[parquet]`
-for streaming Parquet inspection in `DATA006` and `DATA007`.
+`pyproject.toml` `[tool.dlpreflight]` table. Configure custom rules with
+`plugins = ["./my_rules.py:RULES"]`; installed `dlpreflight.rules` entry points
+are discovered automatically. See `docs/plugins.md`.
+
+HTML reports are interactive, offline single-file reports. CI output includes
+SARIF 2.1.0, GitHub Actions annotations, and Markdown step summaries.
+Install `dlpreflight[parquet]` for streaming Parquet inspection in `DATA006`
+and `DATA007`.
 
 ## Python API
 
@@ -56,6 +62,7 @@ with dlpreflight.watch(model) as watcher:
 - `DATA001`: Unreadable or corrupt files in dataset directory.
 - `DATA002`: Exact duplicate files and cross-split data leakage (train/val/test).
 - `DATA004`: Class distribution imbalance across dataset labels.
+- `DATA005`: Missing holdout splits, class mismatch, and orphan data files.
 - `DATA003`: Image mode/channel and extreme resolution outliers.
 - `DATA006`: Tabular CSV/NumPy/Parquet NaN/Inf, constant columns, high missingness, and schema drift.
 - `DATA007`: Numeric train vs. val/test feature distribution drift.
@@ -66,6 +73,7 @@ with dlpreflight.watch(model) as watcher:
 - `MODEL004`: Binary search for maximum OOM-safe `batch_size` with a safety margin.
 - `MODEL005`: DataLoader IO latency vs. forward/backward compute time ratio.
 - `MODEL006`: AMP (`bf16`/`fp16`) forward and gradient numerical stability.
+- `MODEL007`: BatchNorm batch-size-one, degenerate weights, and DDP unused parameters.
 - `DOCTOR001`: Learning rate range test (`find_lr`) divergence and suggested LR window.
 - `DOCTOR002`: Live forward/backward NaN/Inf anomaly capture (`watch` context manager).
 
@@ -73,8 +81,9 @@ with dlpreflight.watch(model) as watcher:
 
 Start server via `dlpreflight mcp --transport stdio`. Exposed MCP tools:
 - `tool_audit_dataset`: Run dataset audit on a local path and return structured JSON findings.
-- `tool_run_preflight`: Load a PyTorch factory (`file.py:fn` or `pkg.mod:fn`) and run `MODEL001`-`MODEL006` preflight checks.
+- `tool_run_preflight`: Load a PyTorch factory (`file.py:fn` or `pkg.mod:fn`) and run `MODEL001`-`MODEL007` preflight checks.
 - `tool_find_lr`: Run a non-invasive learning-rate range test.
+- `tool_doctor`: Run the learning-rate doctor against a model factory.
 - `tool_list_rules`: List available DLPreflight rules filtered by scope (`audit`, `preflight`, `doctor`).
 
 ## Key Files
@@ -82,5 +91,5 @@ Start server via `dlpreflight mcp --transport stdio`. Exposed MCP tools:
 - `README.md`: Full documentation and 30-second sabotage demo.
 - `AGENTS.md`: Operating instructions for AI coding agents.
 - `examples/demo_sabotage.py`: Runnable 30-second demo planting 5 real DL bugs.
-- `src/dlpreflight/core/`: Zero-dependency pure Python stdlib core (`report.py`, `rule.py`, `runner.py`, `render.py`).
+- `src/dlpreflight/core/`: Zero-dependency pure Python stdlib core (`report.py`, `rule.py`, `runner.py`, `render.py`, `ci_render.py`).
 - `src/dlpreflight/mcp_server.py`: FastMCP server implementation.

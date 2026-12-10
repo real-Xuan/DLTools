@@ -18,6 +18,7 @@ def test_preflight_registry_lists_built_in_rules_sorted():
         "MODEL004",
         "MODEL005",
         "MODEL006",
+        "MODEL007",
     ]
 
 
@@ -63,6 +64,7 @@ def test_preflight_runs_all_rules_and_preserves_state():
         "MODEL004",
         "MODEL005",
         "MODEL006",
+        "MODEL007",
     ]
     assert report.metadata["rules_run"] == [finding.code for finding in report.findings]
     assert [module.training for module in model.modules()] == modes
@@ -83,7 +85,13 @@ def test_preflight_include_and_exclude_filter_rules():
     excluded = preflight(model, [batch], loss_fn, exclude={"MODEL001", "MODEL003"})
 
     assert included.metadata["rules_run"] == ["MODEL002", "MODEL004"]
-    assert excluded.metadata["rules_run"] == ["MODEL002", "MODEL004", "MODEL005", "MODEL006"]
+    assert excluded.metadata["rules_run"] == [
+        "MODEL002",
+        "MODEL004",
+        "MODEL005",
+        "MODEL006",
+        "MODEL007",
+    ]
 
 
 def test_preflight_fail_fast_stops_after_first_error():
